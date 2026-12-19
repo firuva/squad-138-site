@@ -219,9 +219,11 @@ document.addEventListener('click',e=>document.querySelectorAll('.own138[open]').
 const profiles138=new Map()
 function current138(uid,path=''){
  if(!uid||!/^discord_\d{15,21}$/.test(uid))return Promise.resolve(null)
+ if(path&&window.ownerAuth138&&uid!==user?.sub)return null
+ if(path&&uid===user?.sub)path=''
  if(!profiles138.has(uid))profiles138.set(uid,(async()=>{
  try{
- const r=await fetch(worker+'/profile'+(path?'?post='+encodeURIComponent(path):''),{headers:path?{}:headers138(),cache:'no-store',signal:AbortSignal.timeout(4000)})
+ const r=await fetch(worker+'/profile'+(path?'?post='+encodeURIComponent(path):''),{headers:path?{}:{Authorization:'Bearer '+user.idToken},cache:'no-store',signal:AbortSignal.timeout(4000)})
  if(!r.ok)return null
  const p=await r.json()
  if(p.uid===uid&&typeof p.username==='string'&&typeof p.displayName==='string'&&typeof p.avatar==='string')return p

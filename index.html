@@ -442,8 +442,12 @@ async function handleWall(wall){
  const result=await mod.signInWithCustomToken(service,next.token)
  token=await result.user.getIdToken()
  }
- const access=await fetch('https://firestore.googleapis.com/v1/projects/server-934a3/databases/(default)/documents/ownerGate/check',{headers:{Authorization:'Bearer '+token},cache:'no-store',redirect:'error'})
- if((!access.ok&&access.status!==404)||service.currentUser?.uid!==account.uid)throw Error()
+ const gateName='projects/server-934a3/databases/(default)/documents/ownerGate/check'
+ const access=await fetch('https://firestore.googleapis.com/v1/projects/server-934a3/databases/(default)/documents:batchGet',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({documents:[gateName]}),cache:'no-store',redirect:'error'})
+ if(!access.ok||service.currentUser?.uid!==account.uid)throw Error()
+ const resultGate=await access.json()
+ const gateRow=Array.isArray(resultGate)?resultGate[0]:resultGate
+ if(gateRow?.missing!==gateName&&gateRow?.found?.name!==gateName)throw Error()
  const claims=(await service.currentUser.getIdTokenResult()).claims
  if(!(claims.memberUntil>Date.now())||claims.guildId!=='1571680199014219918')throw Error()
  if(version!==gateVersion)return
@@ -484,7 +488,7 @@ function start(){
  if(running)return
  if(content.className==='break138'){location.reload();return}
  running=true
- const s=document.createElement('script');s.src='guest.js?v=wall39';s.onload=()=>{
+ const s=document.createElement('script');s.src='guest.js?v=wall40';s.onload=()=>{
  window.maskStart138()
  const alerts=document.createElement("script");alerts.src="notifications.js?v=1";document.body.append(alerts)
  const dm=document.createElement("script");dm.src="chat138.js?v=3";document.body.append(dm)
