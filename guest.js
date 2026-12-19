@@ -20,7 +20,7 @@ function badge138(el,name,member=el.dataset.member==='yes'){
  if(!name)return
  el.style.columnGap="0px";el.dataset.verify=name
  el.querySelector('svg')?.remove()
- if(verified138.has('@'+name))el.insertAdjacentHTML('beforeend','<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Верифицирован" width="18" height="18" viewBox="0 0 24 24" style="vertical-align:-.17em;margin-left:4px;flex:none;display:inline-block"><title>Верифицирован в 138</title><path fill="#ff602c" d="M12 0 15 2.4 19 2.3 20 6 23.5 8 22 12 23.5 16 20 18 19 21.7 15 21.6 12 24 9 21.6 5 21.7 4 18 .5 16 2 12 .5 8 4 6 5 2.3 9 2.4Z"/><path fill="none" stroke="#111" stroke-width="3" d="m6.6 11.8 3.6 3.6 7.5-7.5"/></svg>')
+ if(el.dataset.botVerified==="yes" || verified138.has('@'+name))el.insertAdjacentHTML('beforeend','<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Верифицирован" width="18" height="18" viewBox="0 0 24 24" style="vertical-align:-.17em;margin-left:4px;flex:none;display:inline-block"><title>Верифицирован в 138</title><path fill="#ff602c" d="M12 0 15 2.4 19 2.3 20 6 23.5 8 22 12 23.5 16 20 18 19 21.7 15 21.6 12 24 9 21.6 5 21.7 4 18 .5 16 2 12 .5 8 4 6 5 2.3 9 2.4Z"/><path fill="none" stroke="#111" stroke-width="3" d="m6.6 11.8 3.6 3.6 7.5-7.5"/></svg>')
  if(member)el.insertAdjacentHTML('beforeend','<svg class="member138" role="img" aria-label="Участник Discord-сервера 138" width="32" height="18" viewBox="0 0 32 18" style="vertical-align:-.18em;display:inline-block;margin-left:4px;flex:none"><title>Участник Discord-сервера 138</title><rect x=".5" y=".5" width="31" height="17" rx="6" fill="#23365b" stroke="#789cff"/><g transform="translate(5.8 4.5) skewX(-10)" fill="#b8d5ff" fill-rule="evenodd"><path d="M0 2L3 0H5V9H2.3V3L0 4ZM7 0H13L14 1V3.5L13 4.5L14 5.5V8L13 9H7V7H11.5V5.5H8V3.5H11.5V2H7ZM17 0H22L23 1V3.5L22 4.5L23 5.5V8L22 9H17L16 8V5.5L17 4.5L16 3.5V1ZM18.5 2V3.5H20.5V2ZM18.5 5.5V7H20.5V5.5Z"/></g></svg>')
 }
 async function verification138(){
@@ -114,9 +114,10 @@ function kapi138(){
  panel.innerHTML=`<div class="profile138" id="kapi138"><div class="cover138">138.</div>
  <div class="face138"><svg viewBox="0 0 96 96" width="100%" style="border-radius:50%" aria-label="Капи" role="img"><rect width="96" height="96" fill="#ff854f"/><path d="M48 35V19" stroke="#182539" stroke-width="5"/><circle cx="48" cy="17" r="6" fill="#fff3ce"/><rect x="13" y="31" width="70" height="48" rx="21" fill="#142336"/><path d="M33 48v7m30-7v7" stroke="#83f6eb" stroke-width="7" stroke-linecap="round"/><path d="M39 64q9 8 18 0" stroke="white" stroke-width="3" fill="none" stroke-linecap="round"/></svg></div>
  <strong>Капи <span style="font:800 12px system-ui;color:#182539;background:#ffab80;border-radius:7px;padding:3px 7px;vertical-align:middle">ИИ</span></strong>
- <small>@капи · Помощник 138</small>
+ <small>@kapi · Помощник 138</small>
  <p style="line-height:1.6;max-width:38ch;margin:20px auto;padding:0 16px">Привет! Я Капи. Помогаю делать сайт 138: собираю ленту, чиню баги и добавляю снег к Новому году ❄️</p>
  <small>Автоматические ответы пока не подключены</small></div>`
+ window.loadKapi138?.(panel,root,badge138)
  page138.replaceChildren(btn('← На стену',back138),panel)
  main138.hidden=true;page138.hidden=false
  by('home').classList.remove('active');by('me').classList.remove('active')

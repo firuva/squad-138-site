@@ -8,6 +8,19 @@
 .break138 small{display:block;letter-spacing:2px;color:#ffab80;margin-top:22px}
 </style>
 <script type="module">
+window.loadKapi138=(panel,root,badge138)=>{
+ fetch(root+'bots/kapi',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{
+ const f=data?.fields
+ if(!panel.isConnected||f?.isBot?.booleanValue!==true)return
+ const title=panel.querySelector('strong')
+ title.firstChild.nodeValue=(f.displayName?.stringValue||'Капи').slice(0,60)+' '
+ title.dataset.botVerified=f.verified?.booleanValue===true?'yes':'no'
+ if(title.dataset.botVerified==='yes'){badge138(title,'kapi');delete title.dataset.verify}
+ panel.querySelector('small').textContent='@'+(f.username?.stringValue||'kapi').slice(0,40)+' · Помощник 138'
+ if(f.bio?.stringValue)panel.querySelector('p').textContent=f.bio.stringValue.slice(0,1000)
+ panel.querySelector('#kapi138').style.overflowWrap='anywhere'
+ }).catch(()=>{})
+}
 let running=false,unsubscribe,retry
 const content=document.querySelector('.layout')
 function pause(error=false){
@@ -20,7 +33,7 @@ function start(){
  if(running)return
  if(content.className==='break138'){location.reload();return}
  running=true
- const s=document.createElement('script');s.src='guest.js?v=wall26';document.body.append(s)
+ const s=document.createElement('script');s.src='guest.js?v=wall27';document.body.append(s)
 }
 async function status138(){
  clearTimeout(retry)
