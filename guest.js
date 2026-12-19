@@ -253,27 +253,44 @@ function doc138(d){
 let liveExpiry138
 function signed138(){return !!user&&Math.min(user.exp*1000,user.memberUntil)>Date.now()}
 function stopLive138(){for(const box of watchers138.keys())unwatch138(box)}
+function expire138(){
+ if(signed138()||!user)return
+ stopLive138()
+ const renew=btn('Сеанс истёк · Возобновить обновления через Discord',login138)
+ renew.style.cssText='color:#ffad82;padding:12px 0;text-align:left'
+ by('badge').textContent='Вход истёк'
+ by('badge').onclick=login138
+ notice.replaceChildren(renew)
+ for(const el of wall.querySelectorAll('.replies138:not([hidden])')){const b=renew.cloneNode(true);b.onclick=login138;el.prepend(b)}
+}
 function resetLive138(){
+ by('badge').onclick=null
  clearTimeout(liveExpiry138)
  stopLive138()
- if(signed138())liveExpiry138=setTimeout(stopLive138,Math.min(user.exp*1000,user.memberUntil)-Date.now())
+ if(signed138())liveExpiry138=setTimeout(expire138,Math.min(user.exp*1000,user.memberUntil)-Date.now())
 }
 async function watch138(box,path){
  unwatch138(box);prune138()
  if(!signed138()||!box.isConnected||box.hidden)return
  const state={};watchers138.set(box,state)
+ const reconnect=()=>{
+ if(watchers138.get(box)!==state)return
+ state.stop?.()
+ const timer=setTimeout(()=>{if(active())watch138(box,path)},12000)
+ state.stop=()=>clearTimeout(timer)
+ }
  const active=()=>signed138()&&watchers138.get(box)===state&&box.isConnected&&!box.hidden
  try{
  const {fs,db}=await db138()
  if(!active())return
  const opts=[fs.orderBy('createdAt','desc')]
  if(box.matches('.thread138')){
- state.stop=fs.onSnapshot(fs.query(fs.collection(db,path),...opts),snap=>{
+ state.stop=fs.onSnapshot(fs.query(fs.collection(db,path),...opts),{includeMetadataChanges:true},snap=>{
  if(!active()||snap.metadata.fromCache)return
  box.dataset.total=String(snap.size)
  box.querySelector('span').textContent=String(snap.size)
  box.setAttribute('aria-label','Комментарии: '+snap.size)
- },()=>{if(active())box.querySelector('span').textContent='Обсудить';unwatch138(box)})
+ },()=>{if(active())box.querySelector('span').textContent='Обсудить';reconnect()})
  return
  }
  const edge=box.querySelector(':scope > article:last-of-type')
@@ -282,7 +299,7 @@ async function watch138(box,path){
  opts.push(fs.endAt(new fs.Timestamp(Math.floor(Date.parse(t)/1000),Number(((t.split('.')[1]||'').replace(/Z$/,'')+'000000000').slice(0,9)))))
  }
  let queue=Promise.resolve()
- state.stop=fs.onSnapshot(fs.query(fs.collection(db,path),...opts),snap=>{
+ state.stop=fs.onSnapshot(fs.query(fs.collection(db,path),...opts),{includeMetadataChanges:true},snap=>{
  if(snap.metadata.fromCache||!active())return
  queue=queue.then(async()=>{
  if(!active())return
@@ -322,8 +339,8 @@ async function watch138(box,path){
  applyFeed();paintLikes();countThreads138()
  }
  }).catch(()=>console.warn('138: не удалось обновить ленту'))
- },()=>unwatch138(box))
- }catch{unwatch138(box)}
+ },reconnect)
+ }catch{streamSDK138=null;reconnect()}
 }
 
 function countThreads138(){
@@ -355,6 +372,7 @@ function article138(post,person,path){
  const open=replies.hidden
  replies.hidden=!open;button.setAttribute('aria-expanded',String(open))
  if(!open){unwatch138(replies);return}
+ if(user&&!signed138()){replies.hidden=true;button.setAttribute('aria-expanded','false');login138();return}
  if(replies.childElementCount){watch138(replies,threadPath);return}
  if(user)composer(replies,threadPath)
  else replies.append(btn('Войти через Discord, чтобы ответить',()=>auth.querySelector('button').click()))
