@@ -14,11 +14,14 @@ layout.innerHTML=`<header><a class="logo" href="./" aria-label="138"><svg viewBo
 const by=id=>document.getElementById(id)
 const dialog=document.querySelector('dialog')
 let verified138=new Set()
-function badge138(el,name){
+function badge138(el,name,member=el.dataset.member==='yes'){
+ el.dataset.member=member?'yes':'no'
+ el.querySelector('.member138')?.remove()
  if(!name)return
  el.style.columnGap="0px";el.dataset.verify=name
  el.querySelector('svg')?.remove()
  if(verified138.has('@'+name))el.insertAdjacentHTML('beforeend','<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Верифицирован" width="18" height="18" viewBox="0 0 24 24" style="vertical-align:-.17em;margin-left:4px;flex:none;display:inline-block"><title>Верифицирован в 138</title><path fill="#ff602c" d="M12 0 15 2.4 19 2.3 20 6 23.5 8 22 12 23.5 16 20 18 19 21.7 15 21.6 12 24 9 21.6 5 21.7 4 18 .5 16 2 12 .5 8 4 6 5 2.3 9 2.4Z"/><path fill="none" stroke="#111" stroke-width="3" d="m6.6 11.8 3.6 3.6 7.5-7.5"/></svg>')
+ if(member)el.insertAdjacentHTML('beforeend','<svg class="member138" role="img" aria-label="Участник Discord-сервера 138" width="32" height="18" viewBox="0 0 32 18" style="vertical-align:-.18em;display:inline-block;margin-left:4px;flex:none"><title>Участник Discord-сервера 138</title><rect x=".5" y=".5" width="31" height="17" rx="6" fill="#23365b" stroke="#789cff"/><g transform="translate(5.8 4.5) skewX(-10)" fill="#b8d5ff" fill-rule="evenodd"><path d="M0 2L3 0H5V9H2.3V3L0 4ZM7 0H13L14 1V3.5L13 4.5L14 5.5V8L13 9H7V7H11.5V5.5H8V3.5H11.5V2H7ZM17 0H22L23 1V3.5L22 4.5L23 5.5V8L22 9H17L16 8V5.5L17 4.5L16 3.5V1ZM18.5 2V3.5H20.5V2ZM18.5 5.5V7H20.5V5.5Z"/></g></svg>')
 }
 async function verification138(){
  try{
@@ -57,7 +60,7 @@ function showProfile(target,person=user||remembered){
  }else avatar.textContent=person?.displayName?.slice(0,1)||'◉'
  const title=document.createElement('strong');title.textContent=person?.displayName||'Гость'
  const note=document.createElement('small');note.textContent=person?'@'+person.username:'Войди через Discord, чтобы писать на стене.'
- badge138(title,person?.username)
+ badge138(title,person?.username,!!person?.member)
  card.append(cover,avatar,title,note)
  if(person){
  const label=document.createElement('div');label.className='tag138';label.textContent='138  /  DISCORD';card.append(label);followControl(card,person.username)
@@ -77,7 +80,7 @@ function showProfile(target,person=user||remembered){
  const caption=document.createElement('small');caption.textContent=post.querySelector('small').textContent
  const body=document.createElement('p');body.textContent=post.querySelector('p').firstChild?.nodeValue||post.dataset.media||'Вложение'
  const title=document.createElement('b');title.textContent=person.displayName
- badge138(title,person.username)
+ badge138(title,person.username,!!person.member)
  jump.append(title,caption,body)
  jump.className='jump138';list.append(jump)
  }
@@ -211,12 +214,14 @@ async function updateSelf138(){
  const u=user
  if(!u)return
  const p=await current138(u.sub)
- if(!p||user!==u)return
+ if(user!==u)return
+ u.member=!!p
+ if(!p){showProfile(by('identity'));return}
  Object.assign(u,{username:p.username,displayName:p.displayName,avatar:p.avatar})
  remember(u)
  showProfile(by('identity'))
  const who=auth.querySelector('.who')
- if(who){who.textContent=u.displayName;badge138(who,u.username)}
+ if(who){who.textContent=u.displayName;badge138(who,u.username,u.member)}
  by('badge').textContent='@'+u.username
 }
 
@@ -339,8 +344,8 @@ function article138(post,person,path){
  body.textContent=f.text.stringValue;body.style.whiteSpace='pre-wrap'
  if(f.avatar?.stringValue?.startsWith('https://cdn.discordapp.com/')){const img=document.createElement('img');img.className='ava';img.src=f.avatar.stringValue;item.append(img)}
  item.dataset.author=f.username.stringValue
- const author=btn(name.textContent,()=>openPanel(true,{username:f.username.stringValue,displayName:f.displayName.stringValue,avatar:f.avatar?.stringValue}))
- author.className='author138';badge138(author,f.username.stringValue);followControl(item,f.username.stringValue);item.append(author,info,body)
+ const author=btn(name.textContent,()=>openPanel(true,{member:!!person,username:f.username.stringValue,displayName:f.displayName.stringValue,avatar:f.avatar?.stringValue}))
+ author.className='author138';badge138(author,f.username.stringValue,!!person);followControl(item,f.username.stringValue);item.append(author,info,body)
  if(path==='publicPosts')readAttachment(body)
  if(path==='publicPosts'){
  const replies=document.createElement('div')
