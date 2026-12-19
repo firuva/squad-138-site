@@ -3,9 +3,9 @@ let stopBan138=()=>{},banScreen138
 function watchBan138(){
  stopBan138()
  const who=user,token=who?.idToken
- let done=false,timer,unsub
+ let done=false,timer,unsub,direct,ownBan,mirrorBan
  const alive=()=>!done&&user===who&&user?.idToken===token
- stopBan138=()=>{done=true;clearTimeout(timer);unsub?.()}
+ stopBan138=()=>{done=true;clearTimeout(timer);unsub?.();direct?.()}
  function show(reason,id){
  if(!banScreen138){
  document.querySelectorAll('dialog[open]').forEach(d=>d.close())
@@ -28,6 +28,12 @@ function watchBan138(){
  }
  if(!who){clear();return}
  function later(ms){clearTimeout(timer);if(alive())timer=setTimeout(check,ms)}
+ function reconcile(){
+ if(!alive())return
+ const entry=ownBan||mirrorBan
+ if(entry)show(typeof entry.reason==='string'?entry.reason.trim():'',entry.banId)
+ else if(ownBan===null&&mirrorBan===null)clear()
+ }
  const key='@'+who.username.toLowerCase()
  async function check(){
  if(!alive())return
@@ -35,10 +41,10 @@ function watchBan138(){
  const headers={Authorization:'Bearer '+token}
  const r=await fetch(root+'banStatus/'+encodeURIComponent(key),{headers,cache:'no-store',signal:AbortSignal.timeout(8000)})
  if(!alive())return
- if(r.status===404)clear()
+ if(r.status===404){mirrorBan=null;reconcile()}
  else if(r.ok){
  const {fields}=await r.json()
- if(alive())show(fields.reason?.stringValue,fields.banId.stringValue)
+ if(alive()){mirrorBan={reason:fields.reason?.stringValue,banId:fields.banId.stringValue};reconcile()}
  }
  }catch{}
  later(60000)
@@ -47,13 +53,21 @@ function watchBan138(){
  try{
  const [{service},fs]=await Promise.all([firebase138(),import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js')])
  if(!alive())return
- if(service.currentUser?.uid!==who.sub)return check()
- unsub=fs.onSnapshot(fs.doc(fs.getFirestore(service.app),'banStatus',key),{includeMetadataChanges:true},snap=>{
+ if(service.currentUser?.uid!==who.sub){ownBan=null;return check()}
+ const database=fs.getFirestore(service.app)
+ const ownQuery=fs.query(fs.collection(database,'bannedUsers'),fs.where('username','==',key),fs.limit(5))
+ direct=fs.onSnapshot(ownQuery,{includeMetadataChanges:true},snap=>{
+ if(!alive()||snap.metadata.fromCache)return
+ const d=snap.docs.find(item=>item.id!=='list')
+ ownBan=d?{reason:d.data().reason,banId:d.id}:null
+ reconcile()
+ },()=>{if(alive()&&ownBan===undefined){ownBan=null;reconcile()}})
+ unsub=fs.onSnapshot(fs.doc(database,'banStatus',key),{includeMetadataChanges:true},snap=>{
  if(!alive()||snap.metadata.fromCache)return
  const data=snap.data()
- if(data)show(data.reason,data.banId);else clear()
+ mirrorBan=data||null;reconcile()
  },check)
- }catch{check()}
+ }catch{ownBan=null;check()}
  })()
 }
 
