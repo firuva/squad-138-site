@@ -100,12 +100,30 @@ let offset138=0
 function back138(){
  stopClips()
  if(page138.hidden)return
- if(location.hash==='#profile')history.replaceState(null,'',location.pathname+location.search)
+ if(['#profile','#kapi'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search)
  page138.hidden=true;page138.replaceChildren();main138.hidden=false
  by('home').classList.add('active');by('me').classList.remove('active')
  window.scrollTo(0,offset138)
 }
+function kapi138(){
+ if(dialog.open)dialog.close()
+ stopClips()
+ if(page138.hidden)offset138=window.scrollY
+ history.replaceState(null,'','#kapi')
+ const panel=document.createElement('section')
+ panel.innerHTML=`<div class="profile138" id="kapi138"><div class="cover138">138.</div>
+ <div class="face138"><svg viewBox="0 0 96 96" width="100%" style="border-radius:50%" aria-label="Капи" role="img"><rect width="96" height="96" fill="#ff854f"/><path d="M48 35V19" stroke="#182539" stroke-width="5"/><circle cx="48" cy="17" r="6" fill="#fff3ce"/><rect x="13" y="31" width="70" height="48" rx="21" fill="#142336"/><path d="M33 48v7m30-7v7" stroke="#83f6eb" stroke-width="7" stroke-linecap="round"/><path d="M39 64q9 8 18 0" stroke="white" stroke-width="3" fill="none" stroke-linecap="round"/></svg></div>
+ <strong>Капи <span style="font:800 12px system-ui;color:#182539;background:#ffab80;border-radius:7px;padding:3px 7px;vertical-align:middle">ИИ</span></strong>
+ <small>@капи · Помощник 138</small>
+ <p style="line-height:1.6;max-width:38ch;margin:20px auto;padding:0 16px">Привет! Я Капи. Помогаю делать сайт 138: собираю ленту, чиню баги и добавляю снег к Новому году ❄️</p>
+ <small>Автоматические ответы пока не подключены</small></div>`
+ page138.replaceChildren(btn('← На стену',back138),panel)
+ main138.hidden=true;page138.hidden=false
+ by('home').classList.remove('active');by('me').classList.remove('active')
+ window.scrollTo(0,0)
+}
 function openPanel(profile,person=user||remembered){
+ if(profile&&location.hash==='#kapi')history.replaceState(null,'',location.pathname+location.search)
  if(profile){
  stopClips()
  if(person&&person===(user||remembered))history.replaceState(null,'','#profile')
@@ -120,7 +138,7 @@ function openPanel(profile,person=user||remembered){
  }
  dialog.replaceChildren(btn('Закрыть',()=>dialog.close()))
  const panel=document.createElement('section')
- panel.append(document.querySelector('.aboutcard').cloneNode(true))
+ panel.append(document.querySelector('.aboutcard').cloneNode(true),btn('Капи · ИИ-помощник 138 ↗',kapi138))
  dialog.append(panel);dialog.showModal()
 }
 by('about').onclick=()=>openPanel(false)
@@ -1012,3 +1030,5 @@ by('videos').onclick=async()=>{
 render()
 resume138()
 verification138()
+
+if(location.hash==='#kapi')kapi138()
