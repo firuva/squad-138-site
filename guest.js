@@ -262,6 +262,15 @@ async function watch138(box,path){
  const {fs,db}=await db138()
  if(!active())return
  const opts=[fs.orderBy('createdAt','desc')]
+ if(box.matches('.thread138')){
+ state.stop=fs.onSnapshot(fs.query(fs.collection(db,path),...opts),snap=>{
+ if(!active()||snap.metadata.fromCache)return
+ box.dataset.total=String(snap.size)
+ box.querySelector('span').textContent=String(snap.size)
+ box.setAttribute('aria-label','Комментарии: '+snap.size)
+ },()=>{if(active())box.querySelector('span').textContent='Обсудить';unwatch138(box)})
+ return
+ }
  const edge=box.querySelector(':scope > article:last-of-type')
  if(box.dataset.more&&edge){
  const t=edge.record.fields.createdAt.timestampValue
@@ -305,13 +314,21 @@ async function watch138(box,path){
  if(box===wall){
  const next=box.dataset.more||undefined
  pages.clear();pages.set('',{documents:records,nextPageToken:next})
- applyFeed();paintLikes()
- }else box.previousElementSibling.querySelector('.thread138 span').textContent=docs.length+(box.dataset.more?'+':'')
+ applyFeed();paintLikes();countThreads138()
+ }
  }).catch(()=>console.warn('138: не удалось обновить ленту'))
  },()=>unwatch138(box))
  }catch{unwatch138(box)}
 }
 
+function countThreads138(){
+ if(!signed138())return
+ for(const button of wall.querySelectorAll('.thread138[data-path]')){
+ if(watchers138.has(button))continue
+ button.querySelector('span').textContent='…'
+ watch138(button,button.dataset.path)
+ }
+}
 function article138(post,person,path){
  const f={...post.fields}, item=document.createElement('article')
  if(person)for(const key of ['displayName','username','avatar'])f[key]={stringValue:person[key]}
@@ -338,7 +355,7 @@ function article138(post,person,path){
  else replies.append(btn('Войти через Discord, чтобы ответить',()=>auth.querySelector('button').click()))
  load(replies,threadPath)
  })
- button.className='link thread138';button.setAttribute('aria-expanded','false')
+ button.dataset.path=threadPath;button.className='link thread138';button.setAttribute('aria-expanded','false')
  button.innerHTML='<i class="icon-message-circle"></i><span>Обсудить</span>'
  replies.className='replies138'
  body.onclick=e=>{if(e.target===body)button.click()}
@@ -373,8 +390,8 @@ async function load(box,path,token=''){
  const more=btn('Показать ещё',()=>{more.remove();load(box,path,data.nextPageToken)})
  more.classList.add("more138");fragment.append(more)
  }else if(!token&&!data.documents?.length){const empty=document.createElement('div');empty.className='empty';empty.innerHTML=path==='publicPosts'?'<i class="icon-message-circle"></i><br>Публикаций пока нет.':'Комментариев пока нет.';fragment.append(path==='publicPosts'?blank138(false):empty)}
- status.replaceWith(fragment);box.dataset.more=data.nextPageToken||"";watch138(box,path);applyFeed();if(box===wall&&location.hash==='#profile'&&page138.hidden)openPanel(true)
- if(path!=='publicPosts'){
+ status.replaceWith(fragment);box.dataset.more=data.nextPageToken||"";watch138(box,path);applyFeed();if(box===wall)countThreads138();if(box===wall&&location.hash==='#profile'&&page138.hidden)openPanel(true)
+ if(path!=='publicPosts'&&!signed138()){
  const count=box.querySelectorAll(':scope > article').length
  box.previousElementSibling.querySelector('.thread138 span').textContent=count+(data.nextPageToken?'+':'')
  }
