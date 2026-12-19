@@ -3,54 +3,115 @@ const el=(tag,t='')=>Object.assign(document.createElement(tag),{textContent:t})
 const css=el('style',`
 #dmOpen{position:relative}#dmOpen[hidden],#dm138 [hidden]{display:none!important}
 #dmOpen.unreadDM:after{content:'';position:absolute;top:4px;left:25px;background:#ff8152;width:10px;height:10px;border-radius:50%}
-#dm138{margin:auto;width:min(95vw,550px);height:min(86dvh,680px);border:1px solid #344c67;background:#111f32;color:white;border-radius:22px;padding:16px;box-sizing:border-box;font:500 15px/1.45 Manrope,system-ui}
-#dm138[open]{display:flex;flex-direction:column;gap:12px}#dm138::backdrop{background:#050d1bc9}
-#dm138 :is(form,.bar){display:flex;align-items:center;gap:7px}
-#dm138 strong{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px}
-#dm138 button,.profile138 .writeDM{cursor:pointer;padding:10px;border:0;border-radius:13px;background:#243953;color:white;font:600 14px system-ui}
-#dm138 button:hover{background:#365477}#dm138 form button,#dm138 .yes,.profile138 .writeDM{background:#ff8856;color:#201510}
-#dm138 input{min-width:0;flex:1;border-radius:12px;padding:12px;border:1px solid #425775;background:#0b1727;color:white;font-size:16px}
-#dm138 main{display:flex;flex-direction:column;position:static;gap:9px;overflow:auto;flex:1;margin:0;padding:4px;width:auto;min-height:0}
-#dm138 main>*{flex:none}#dm138 main button{text-align:left;padding:15px}
-#dm138 p{margin:0;color:#bdcce1;font-size:14px}
-#dm138 .bubble{padding:10px 14px;max-width:82%;background:#253952;border-radius:16px 16px 16px 3px;align-self:flex-start;overflow-wrap:anywhere;white-space:pre-wrap}
-#dm138 .mine{align-self:flex-end;background:#843c25;border-radius:16px 16px 3px 16px}
-#dm138 small{font-size:11px;opacity:.75;display:block;text-align:right}
-#dm138 .media{position:relative;background:#081324;border-radius:15px;overflow:hidden}
+ .layout:has(#dm138[open])>:is(main,aside){display:none!important}
+.layout:has(#dm138[open]) nav .active:not(#dmOpen){color:#c1cad7;background:none}
+#dmOpen[aria-current]{color:#ff8656;background:#ff865613}
+#dm138{position:relative;inset:auto;grid-column:2/-1;width:100%;max-width:none;max-height:none;height:calc(100dvh - 54px);margin:27px 0;padding:0;border:1px solid #34465d;background:#101c2c;color:#f4f6fb;border-radius:22px;overflow:hidden;box-sizing:border-box;font:500 15px/1.45 Manrope,system-ui}
+#dm138[open]{display:grid;grid-template-columns:minmax(220px,31%) minmax(0,1fr)}
+#dm138 .rail,#dm138 .thread{min-height:0;min-width:0;display:flex;flex-direction:column}
+#dm138 .rail{background:#142237;border-right:1px solid #2a3b52;padding:20px 12px}
+#dm138 h2{font:800 24px system-ui;margin:0 6px 18px}
+#dm138 button{cursor:pointer;border:0;background:transparent;color:#bbcbe0;padding:9px;border-radius:12px;font:600 14px system-ui;display:flex;align-items:center;justify-content:center;gap:8px}
+#dm138 button:hover,#dm138 .chosen{background:#263b55;color:#fff}
+#dm138 .entries{overflow:auto;margin-top:14px}
+#dm138 .entries button{width:100%;justify-content:flex-start;text-align:left;padding:12px 9px;gap:12px}
+#dm138 .pic{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:50%;background:linear-gradient(135deg,#456e98,#324562);color:white;font:700 18px system-ui;overflow:hidden}
+#dm138 .pic img{height:100%;width:100%;object-fit:cover}
+#dm138 .who{min-width:0;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#f2f6ff;font-weight:700}
+#dm138 small{color:#99adc6;font:500 12px/1.6 system-ui;display:block}
+#dm138 .bar,#dm138 form{display:flex;align-items:center;gap:8px}
+#dm138 .bar{padding:14px 18px;border-bottom:1px solid #293b52;flex-wrap:wrap}
+#dm138 .bar:first-child{flex-wrap:nowrap}
+#dm138 .bar:first-child button{color:#ff956c;background:#ff885610}
+#dm138 .bar:first-child button:first-child,#dm138 .bar:first-child button:last-child{display:none}
+#dm138 svg{width:21px;height:21px;flex:none}
+#dm138 form{position:static;margin:0;background:#1d3048;border:1px solid #324860;border-radius:16px;padding:5px;box-shadow:none}
+#dm138 input{min-width:0;flex:1;border:0;background:transparent;color:white;padding:9px;font:400 15px system-ui;outline:none}
+#dm138 form:focus-within{border-color:#ff8856}
+#dm138 .thread form{margin:12px 18px 18px}
+#dm138 .thread form button,#dm138 .yes,.profile138 .writeDM{background:#ff8751;color:#1b1613;border-radius:12px;padding:10px}
+#dm138 .thread{background:radial-gradient(ellipse at top left,#192d45,transparent 70%),#0e1929}
+#dm138 main{display:flex;flex-direction:column;position:static;gap:8px;overflow:auto;flex:1;margin:0;padding:20px;width:auto;min-height:0}
+#dm138 main:before{content:'';margin-top:auto}
+#dm138 main>*{flex:none}#dm138 main button{align-self:center}
+#dm138 p{margin:0;padding:10px 14px;color:#afc0d6;font-size:14px}
+#dm138 p:empty{display:none}
+#dm138 .bubble{padding:10px 14px 7px;max-width:80%;background:#253951;border-radius:17px 17px 17px 5px;align-self:flex-start;overflow-wrap:anywhere;white-space:pre-wrap}
+#dm138 .mine{align-self:flex-end;background:#34577b;border-radius:17px 17px 5px 17px}
+#dm138 .bubble small{font-size:11px;color:#c2d2e4;text-align:right;margin-top:3px}
+#dm138 .media{position:relative;background:#081324;overflow:hidden}
 #dm138 video{display:block;width:100%;max-height:35dvh;object-fit:contain}
 #dm138 video+video{position:absolute;right:8px;bottom:8px;width:26%;border-radius:10px}
-#dm138 .stop{background:#b43444}#dm138 .bar{flex-wrap:wrap}
-@media(max-width:760px){header nav:has(#dmOpen:not([hidden])) button{min-width:0;flex:1 1 0;padding-inline:0}#dm138{padding:11px}#dm138>.bar:first-child strong{order:-1;flex:0 0 100%}#dm138>.bar:first-child button:last-child{margin-left:auto}}
+#dm138 .stop{background:#b43444;color:white}
+#dm138:not(.talk) .thread>*{display:none}
+#dm138:not(.talk) .thread{align-items:center;justify-content:center}
+#dm138:not(.talk) .thread:before{content:'Выбери диалог';font:700 21px system-ui}
+#dm138:not(.talk) .thread:after{content:'Или найди участника по @нику';color:#a4b5ca;margin-top:8px}
+@media(max-width:880px){#dm138[open]{grid-template-columns:1fr}#dm138.talk .rail,#dm138:not(.talk) .thread{display:none}#dm138 .bar:first-child button:first-child{display:flex}}
+@media(max-width:690px){header nav:has(#dmOpen:not([hidden])) button{min-width:0;flex:1 1 0;padding-inline:0}#dm138{position:fixed;inset:0 0 auto;height:calc(100dvh - 60px - env(safe-area-inset-bottom));margin:0;z-index:5;border:none;border-radius:0}#dm138 .bar{padding:12px 10px;gap:6px}#dm138 main{padding:12px}#dm138 .thread form{margin:8px 10px 12px}#dm138 input{font-size:16px}}
 `)
 const btn=el('button'),box=el('dialog')
-btn.id='dmOpen';btn.hidden=true;btn.title='Чаты'
+btn.id='dmOpen';btn.setAttribute('aria-label','Чаты');btn.hidden=true;btn.title='Чаты'
 btn.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h18v13H9l-6 4zM7 9h10M7 13h6"/></svg><span>Чаты</span>'
 document.querySelector('header nav #me').before(btn)
 box.id='dm138'
 box.innerHTML='<div class="bar"><button hidden>‹ Назад</button><strong>Личные чаты</strong><button hidden>Аудио</button><button hidden>Видео</button><button aria-label="Закрыть">✕</button></div><div hidden class="media"><video autoplay playsinline></video><video autoplay muted playsinline></video></div><div class="bar" hidden></div><p></p><main></main><form><input required autocomplete="off" maxlength="2000"><button>Найти</button></form>'
 document.head.append(css);document.body.append(box)
 const [bar,media,controls,msg,list,form]=box.children,[back,title,audio,video,close]=bar.children,[remote,local]=media.children,[input,send]=form.children
+const icon=(b,label,path)=>{
+ b.title=label;b.setAttribute('aria-label',label)
+ b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>'
+}
+icon(audio,'Аудио','M6 3H3v4a15 15 0 0 0 14 14h4v-5l-5-2-2 2a13 13 0 0 1-6-6l2-2-2-5Z')
+icon(video,'Видео','M3 6h12v12H3z M15 10l6-4v12l-6-4')
+icon(back,'Назад','M15 5l-7 7 7 7')
+icon(send,'Отправить','M3 3l18 9-18 9 4-9z M7 12h14')
+const rail=el('div'),thread=el('div'),entries=el('div'),search=el('form'),q=el('input'),lookup=el('button'),notice=el('p')
+rail.className='rail';thread.className='thread';entries.className='entries'
+q.placeholder='Найти по @нику';q.required=true
+icon(lookup,'Найти','M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0 M15 15l6 6')
+search.append(q,lookup);rail.append(el('h2','Чаты'),search,notice,entries)
+thread.append(...box.children);box.append(rail,thread);document.querySelector('.layout').append(box)
+title.className='who'
+function face(peer){
+ const p=s.people.get(peer),pic=el('span',(p?.nick||s.names.get(peer)||'…')[0].toUpperCase());pic.className='pic'
+ if(p?.avatar?.startsWith('https://cdn.discordapp.com/'))pic.replaceChildren(Object.assign(el('img'),{src:p.avatar,alt:''}))
+ return pic
+}
+function heading(){
+ if(!room)return
+ const peer=room.peer,n=s.names.get(peer)||'…'
+ title.textContent=s.people.get(peer)?.nick||n;title.append(el('small','@'+n));bar.querySelector('.pic')?.remove();title.before(face(peer))
+}
+search.onsubmit=e=>{e.preventDefault();if(!call){notice.textContent='';find(q.value).catch(error)}}
+document.querySelector('header').addEventListener('click',e=>{if(box.open&&e.target.closest('button:not(#dmOpen)')&&!e.target.closest('#dmOpen'))box.close()},true)
 let s,room,stop,call,count,failed
 const button=(t,fn)=>Object.assign(el('button',t),{onclick:fn})
-const show=()=>{if(!box.open)box.showModal()}
-const error=()=>msg.textContent='Не удалось подключиться. Проверь доступ к чатам и сеть.'
-function leave(){stop?.();stop=null;room=null;list.replaceChildren();input.value='';msg.textContent=''}
+const show=()=>{if(!box.open){if(typeof back138==='function')back138();document.querySelectorAll('main video,main audio').forEach(v=>v.pause());box.show();btn.setAttribute('aria-current','page');window.scrollTo(0,0)}}
+const error=()=>(room?msg:notice).textContent='Не удалось подключиться. Проверь доступ к чатам и сеть.'
+function leave(){box.classList.remove("talk");stop?.();stop=null;room=null;list.replaceChildren();input.value='';msg.textContent=''}
 function home(){
- leave();back.hidden=audio.hidden=video.hidden=true;title.textContent='Личные чаты';input.placeholder='@ник Discord';send.textContent='Найти';show();draw()
+ leave();back.hidden=audio.hidden=video.hidden=true;title.textContent='Личные чаты';input.placeholder='@ник Discord';show();draw()
 }
 function unread(d){return d.by!==s.uid&&d.at?.toMillis()>Number(localStorage.getItem(s.uid+d.id)||0)}
 function draw(){
  let rows=[...s.rooms].sort((a,b)=>(b.at?.toMillis()||0)-(a.at?.toMillis()||0))
  btn.classList.toggle('unreadDM',rows.some(unread))
- if(room||!box.open)return
- list.replaceChildren(...rows.map(d=>button((unread(d)?'🟠 ':'')+'@'+(s.names.get(d.peer)||'…'),()=>openRoom(d))))
- if(!rows.length)list.append(el('p','Здесь появятся диалоги. Введи ник участника, чтобы начать.'))
+ if(!box.open)return
+ entries.replaceChildren(...rows.map(d=>{
+ const b=button('',()=>openRoom(d)),name=s.names.get(d.peer)||'…',label=el('span',s.people.get(d.peer)?.nick||name)
+ label.className='who';label.append(el('small','@'+name));b.append(face(d.peer),label)
+ if(room?.id===d.id)b.className='chosen'
+ if(unread(d))b.append(el('span','🟠'))
+ return b
+ }))
+ if(!rows.length)entries.append(el('p','Пока нет диалогов. Найди участника по нику Discord.'))
  if(failed)error()
 }
 function openRoom(d){
- if(call&&call.d.id!==d.id)return
+ if(call)return
  leave();room=d;count=25;back.hidden=audio.hidden=video.hidden=false
- title.textContent='@'+(s.names.get(d.peer)||'…');send.textContent='Отправить';input.placeholder='Сообщение';show();listen()
+ title.textContent='@'+(s.names.get(d.peer)||'…');box.classList.add('talk');heading();draw();input.placeholder='Сообщение';show();listen()
 }
 function listen(){
  stop?.()
@@ -72,14 +133,14 @@ function listen(){
 async function find(name){
  const x=s,{f,db,uid}=x
  const result=await f.getDocs(f.query(f.collection(db,'chatPeople'),f.where('name','==',name.trim().replace(/^@/,'').toLowerCase()),f.limit(2)))
- if(s!==x||!box.open||room)return
- if(result.size!==1){msg.textContent='Не удалось найти участника. Ему нужно войти на обновлённый сайт.';return}
+ if(s!==x||!box.open||call)return
+ if(result.size!==1){notice.textContent='Не удалось найти участника. Ему нужно войти на обновлённый сайт.';return}
  const peer=result.docs[0].id
- if(peer===uid){msg.textContent='Это твой профиль';return}
+ if(peer===uid){notice.textContent='Это твой профиль';return}
  const members=[uid,peer].sort(),id=members.join('_'),ref=f.doc(db,'dialogs',id)
- x.names.set(peer,result.docs[0].data().name)
+ x.people.set(peer,result.docs[0].data());q.value="";x.names.set(peer,result.docs[0].data().name)
  await f.setDoc(ref,{members},{merge:true})
- if(s===x&&box.open&&!room)openRoom({peer,id,ref})
+ if(s===x&&box.open&&!call)openRoom({peer,id,ref})
 }
 form.onsubmit=async e=>{
  e.preventDefault();let t=input.value.trim(),d=room
@@ -92,8 +153,8 @@ form.onsubmit=async e=>{
  input.value='';await w.commit()
  }catch{if(room===d){error();if(!input.value)input.value=t}}finally{send.disabled=false}
 }
-btn.onclick=()=>{if(failed)s.retry=0;home()};back.onclick=home;close.onclick=()=>box.close()
-box.onclose=()=>{finish();leave()}
+btn.onclick=()=>{if(call)return;if(failed)s.retry=0;home()};back.onclick=home;close.onclick=()=>box.close()
+box.onclose=()=>{btn.removeAttribute("aria-current");q.value=notice.textContent="";finish();leave()}
 function profile(){
  const card=document.querySelector('#person138 .profile138[data-mask-name]:not(.ghost138)')
  if(!s||!card||card.querySelector('.writeDM')||[user?.username,'kapi'].includes(card.dataset.maskName))return
@@ -183,7 +244,7 @@ async function sync(){
  if(!uid){if(s)reset();return}
  if(s?.uid===uid&&(!failed||(s.token===user.idToken&&Date.now()<s.retry)))return
  reset();failed=false
- const x=s={uid,token:user.idToken,rooms:[],names:new Map()},p=user.snapshot
+ const x=s={uid,token:user.idToken,rooms:[],people:new Map(),names:new Map()},p=user.snapshot
  btn.hidden=false;profile()
  const fail=()=>{if(s===x){failed=true;x.retry=Date.now()+60000;finish('',false);leave();if(box.open)home()}}
  try{
@@ -199,7 +260,7 @@ async function sync(){
  for(let {peer} of x.rooms)if(!x.names.has(peer)){
  x.names.set(peer,'…');f.getDoc(f.doc(db,'chatPeople',peer)).then(r=>{
  if(s!==x)return
- x.names.set(peer,r.data()?.name||'Участник');if(room?.peer===peer)title.textContent='@'+x.names.get(peer);draw()
+ x.names.set(peer,r.data()?.name||'Участник');x.people.set(peer,r.data());if(room?.peer===peer)heading();draw()
  }).catch(error)
  }
  draw();signals()
