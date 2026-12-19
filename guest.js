@@ -28,8 +28,27 @@ async function verification138(){
  }catch{verified138.clear()}
  document.querySelectorAll('[data-verify]').forEach(el=>badge138(el,el.dataset.verify))
 }
+function guestCard138(target,profile=false){
+ target.classList.add('guestCard138')
+ target.innerHTML='<div class="cover138">138.</div><div class="intro138"><small>DISCORD / 138</small><h2>Твой профиль</h2><p>После входа здесь появятся твой аватар, имя из Discord и публикации.</p></div>'
+ const intro=target.lastChild
+ const login=btn('Войти через Discord',()=>{back138();login138()})
+ login.className='primary'
+ intro.append(login,by('join138').querySelector('a').cloneNode(true))
+}
+function blank138(video){
+ const el=document.createElement('section')
+ el.className='blankGuest138'
+ el.innerHTML='<i class="'+(video?'icon-panels-top-left':'icon-message-circle')+'"></i><h3>'+(video?'Видео пока нет':'На стене пока тихо')+'</h3><p>'+(video?'Здесь появятся ролики из публикаций сквада.':'Здесь появятся первые посты участников 138.')+'</p>'
+ if(video)el.append(btn('Вернуться на стену',back138))
+ else if(user)el.append(btn('Написать первый пост',()=>by('write').click()))
+ else el.append(btn('О скваде',()=>openPanel(false)))
+ return el
+}
 function showProfile(target,person=user||remembered){
  target.replaceChildren()
+ target.classList.remove('guestCard138')
+ if(!person)return guestCard138(target)
  const card=document.createElement('div');card.className='profile138'
  const cover=document.createElement('div');cover.className='cover138';cover.textContent='138.'
  const avatar=document.createElement('div');avatar.className='face138'
@@ -91,7 +110,7 @@ function openPanel(profile,person=user||remembered){
  const panel=document.createElement('section')
  page138.replaceChildren(btn('← На стену',back138),panel)
  showProfile(panel,person)
- if(!user)panel.append(btn(remembered?'Подтвердить вход через Discord':'Войти через Discord',()=>{back138();login138()}))
+ if(!user&&person)panel.append(btn(remembered?'Подтвердить вход через Discord':'Войти через Discord',()=>{back138();login138()}))
  main138.hidden=true;page138.hidden=false
  by('home').classList.remove('active');by('me').classList.add('active')
  window.scrollTo(0,0);return
@@ -168,7 +187,8 @@ document.addEventListener('click',e=>document.querySelectorAll('.own138[open]').
 
 async function load(box,path,token=''){
  const status=document.createElement('p')
- status.textContent='Загрузка…';box.append(status)
+ status.textContent='Загрузка…'
+ if(path==='publicPosts')status.className='loading138' ;box.append(status)
  const query=new URLSearchParams({pageSize:'10',orderBy:'createdAt desc'})
  if(token)query.set('pageToken',token)
  try{
@@ -214,14 +234,14 @@ async function load(box,path,token=''){
  if(data.nextPageToken){
  const more=btn('Показать ещё',()=>{more.remove();load(box,path,data.nextPageToken)})
  fragment.append(more)
- }else if(!token&&!data.documents?.length){const empty=document.createElement('div');empty.className='empty';empty.innerHTML=path==='publicPosts'?'<i class="icon-message-circle"></i><br>Публикаций пока нет.':'Комментариев пока нет.';fragment.append(empty)}
+ }else if(!token&&!data.documents?.length){const empty=document.createElement('div');empty.className='empty';empty.innerHTML=path==='publicPosts'?'<i class="icon-message-circle"></i><br>Публикаций пока нет.':'Комментариев пока нет.';fragment.append(path==='publicPosts'?blank138(false):empty)}
  status.replaceWith(fragment);applyFeed();if(box===wall&&location.hash==='#profile'&&page138.hidden)openPanel(true)
  if(path!=='publicPosts'){
  const count=box.querySelectorAll(':scope > article').length
  box.previousElementSibling.querySelector('.thread138 span').textContent=count+(data.nextPageToken?'+':'')
  }
  }catch(e){
- status.textContent=e.message==='429'?'Лимит запросов исчерпан. Попробуй позже.':e.message==='403'?'Гостевой доступ к ленте пока закрыт.':'Не удалось загрузить записи.'
+ status.className="";status.textContent=e.message==='429'?'Лимит запросов исчерпан. Попробуй позже.':e.message==='403'?'Гостевой доступ к ленте пока закрыт.':'Не удалось загрузить записи.'
  const retry=btn('Повторить',()=>{status.remove();load(box,path,token)})
  status.append(retry)
  }
@@ -358,6 +378,10 @@ async function checkNews(){
 setInterval(checkNews,180000)
 
 function render(){
+ layout.classList.toggle('guestMode138',!user)
+ by('write').innerHTML=user?'<i class="icon-plus"></i>Новый пост':'Войти через Discord'
+ by('identity').previousElementSibling.textContent=user||remembered?'Мой профиль':'Гостевой режим'
+ by('join138').querySelector('p').textContent='Уже на сервере? Войди через Discord, чтобы писать, ставить лайки и подписываться.' 
  by('join138').hidden=Boolean(user)
  restoreFollows()
  restoreLikes()
@@ -624,7 +648,7 @@ by('videos').onclick=async()=>{
  }while(token&&!signal.aborted)
  }catch{if(!signal.aborted)page138.replaceChildren(btn('Загрузить видео заново',()=>by('videos').click()));return}
  if(signal.aborted)return
- if(!list.length){page138.textContent='Пока нет видео. Добавь ролик к посту на стене.';return}
+ if(!list.length){page138.replaceChildren(blank138(true));return}
  for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
  let index=0,start,lock=0
  const stage=document.createElement('div'),bar=document.createElement('div')
