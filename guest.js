@@ -306,6 +306,7 @@ async function watch138(box,path){
  if(box.matches('.thread138')){
  state.stop=fs.onSnapshot(fs.query(fs.collection(db,path),...opts),{includeMetadataChanges:true},snap=>{
  if(!active()||snap.metadata.fromCache)return
+ box.liveDocs=snap.docs;box.renderThread?.()
  box.dataset.total=String(snap.size)
  box.querySelector('span').textContent=String(snap.size)
  box.setAttribute('aria-label','Комментарии: '+snap.size)
@@ -393,6 +394,7 @@ function article138(post,person,path){
  replies.hidden=!open;button.setAttribute('aria-expanded',String(open))
  if(!open){unwatch138(replies);return}
  if(user&&!signed138()){replies.hidden=true;button.setAttribute('aria-expanded','false');login138();return}
+ if(signed138()&&button.liveDocs){button.renderThread();return}
  if(replies.childElementCount){watch138(replies,threadPath);return}
  if(user)composer(replies,threadPath)
  else replies.append(btn('Войти через Discord, чтобы ответить',()=>auth.querySelector('button').click()))
@@ -401,12 +403,13 @@ function article138(post,person,path){
  button.dataset.path=threadPath;button.className='link thread138';button.setAttribute('aria-expanded','false')
  button.innerHTML='<i class="icon-message-circle"></i><span>Обсудить</span>'
  replies.className='replies138'
+ window.threadUI138(button,replies,threadPath,{composer,btn,article138,doc138,current138,authorUid138,unwatch138,signed138})
  body.onclick=e=>{if(e.target===body)button.click()}
  body.style.cursor='pointer'
  const actions=document.createElement('div');actions.className='actions138'
  actions.append(heart(post),button);item.append(actions,replies)
  postMenu(post,item,info,body)
- }
+ }else window.replyUI138(item,author,post,btn,signed138)
  return item
 }
 async function load(box,path,token=''){
@@ -430,7 +433,7 @@ async function load(box,path,token=''){
  fragment.append(item)
  }
  if(data.nextPageToken){
- const more=btn('Показать ещё',()=>{more.remove();load(box,path,data.nextPageToken)})
+ const more=btn(box===wall?'Показать ещё':'Показать ещё 10',()=>{more.remove();load(box,path,data.nextPageToken)})
  more.classList.add("more138");fragment.append(more)
  }else if(!token&&!data.documents?.length){const empty=document.createElement('div');empty.className='empty';empty.innerHTML=path==='publicPosts'?'<i class="icon-message-circle"></i><br>Публикаций пока нет.':'Комментариев пока нет.';fragment.append(path==='publicPosts'?blank138(false):empty)}
  status.replaceWith(fragment);box.dataset.more=data.nextPageToken||"";watch138(box,path);applyFeed();if(box===wall)countThreads138();if(box===wall&&location.hash==='#profile'&&page138.hidden)openPanel(true)
@@ -888,6 +891,7 @@ function composer(box,path){
  if(!payload.text){msg.textContent='Добавь текст или вложение.';return}
  if(!form.isConnected||!user)return
  const fields={text:{stringValue:payload.text}}
+ if(form.replyData)Object.assign(fields,form.replyData)
  if(path==='publicPosts')fields.authorId={stringValue:user.sub}
  for(const k of ['username','displayName','avatar'])fields[k]={stringValue:user.snapshot[k]}
  const name=root.split('/v1/')[1]+path+'/'+crypto.randomUUID()
@@ -896,6 +900,7 @@ function composer(box,path){
  if(!form.isConnected)return
  area.value='';payload.clear();msg.textContent=''
  if(box===auth){wall.replaceChildren();load(wall,path)}
+ else if(box.live138){delete form.replyData;form.querySelector('.replyChip')?.remove();area.placeholder='Твой комментарий'}
  else{box.replaceChildren();composer(box,path);load(box,path)}
  }catch(e){msg.textContent=e.message==='429'?'Достигнут лимит запросов. Повтори позже.':e.message==='403'?'Firestore отклонил запись (403). Текст сохранён в форме. Проверь правила и ограничения публикации.':/^[А-Я]|^ImageKit/.test(e.message)?e.message:'Не удалось опубликовать. Проверь соединение.'}
  finally{submit.disabled=false}

@@ -6,8 +6,67 @@
 .break138 p{text-wrap:balance;max-width:400px;margin:0 auto 12px;line-height:1.55;color:#d2e0ef;font-size:15px}
 .break138 a{display:inline-flex;background:#ff743f;color:#171514;font-weight:800;padding:13px 20px;border-radius:13px;margin-top:12px}
 .break138 small{display:block;letter-spacing:2px;color:#ffab80;margin-top:22px}
+.replyTarget,.replyChip,.replyAction{max-width:100%;overflow-wrap:anywhere;text-align:left;color:#ffad82;font-weight:650;background:none;border:0;cursor:pointer}
+.replyTarget{margin-left:6px;padding:0;font-size:14px}
+.replyAction{padding:8px 0 2px;font-size:13px}
+.replyChip{background:#ff80451a;border-radius:10px;padding:9px 12px;margin-bottom:6px}
+.replies138 .more138{width:100%;padding:12px;border-radius:12px;background:#96baff12;color:#cbdff9}
 </style>
 <script type="module">
+window.threadUI138=(button,box,path,{composer,btn,article138,doc138,current138,authorUid138,unwatch138,signed138})=>{
+ let limit=10,version=0
+ button.renderThread=async()=>{
+ if(box.hidden||!button.liveDocs||!signed138()||!box.isConnected)return
+ const seq=++version
+ if(!box.live138){
+ unwatch138(box)
+ const form=box.querySelector('form')
+ box.replaceChildren()
+ if(form)box.append(form);else composer(box,path)
+ box.live138=true
+ }
+ const all=button.liveDocs
+ const docs=all.slice(0,limit).map(doc138)
+ const old=new Map([...box.querySelectorAll('article')].map(el=>[el.record.name,el]))
+ const people=await Promise.all(docs.map(d=>old.has(d.name)?null:current138(authorUid138(d.fields),d.name.split('/publicPosts/')[1])))
+ if(seq!==version||box.hidden||!box.isConnected||!signed138())return
+ const list=document.createDocumentFragment()
+ docs.forEach((d,i)=>list.append(old.get(d.name)||article138(d,people[i],path)))
+ box.querySelectorAll(':scope > :not(form)').forEach(el=>el.remove())
+ if(all.length>limit){
+ const more=btn('Показать ещё '+Math.min(10,all.length-limit),()=>{limit+=10;button.renderThread()})
+ more.classList.add('more138');list.append(more)
+ }else if(!docs.length){
+ const empty=document.createElement('div');empty.className='empty';empty.textContent='Комментариев пока нет.';list.append(empty)
+ }
+ box.append(list)
+ }
+}
+window.replyUI138=(item,author,post,btn,signed)=>{
+ const f=post.fields
+ item.dataset.cid=post.name.split('/').pop()
+ if(f.replyTo&&f.replyName){
+ const to=btn('→ '+f.replyName.stringValue,()=>{
+ const box=item.parentElement
+ const dest=[...box.querySelectorAll('article')].find(el=>el.dataset.cid===f.replyTo.stringValue)
+ if(dest){dest.scrollIntoView({block:'center'});dest.animate([{background:'#ff884744'},{background:'transparent'}],1200)}
+ else{const more=box.querySelector('.more138');if(more){more.click();to.title='Загружаем более ранние ответы'}}
+ })
+ to.className='replyTarget';author.after(to)
+ }
+ if(!signed())return
+ const answer=btn('Ответить',()=>{
+ const form=item.parentElement.querySelector('form')
+ if(!form||!signed())return
+ const area=form.querySelector('textarea')
+ form.querySelector('.replyChip')?.remove()
+ form.replyData={replyTo:{stringValue:item.dataset.cid},replyName:{stringValue:f.displayName.stringValue}}
+ const chip=btn('Ответ для '+f.displayName.stringValue+'  ×',()=>{delete form.replyData;chip.remove();area.focus()})
+ chip.type='button';chip.className='replyChip';chip.title='Отменить ответ';form.prepend(chip)
+ area.focus();area.scrollIntoView({block:'center'})
+ })
+ answer.className='replyAction';item.append(answer)
+}
 window.send138=async(root,name,fields,token)=>{
  const make=(name,fields)=>({update:{name,fields},currentDocument:{exists:false},updateTransforms:[{fieldPath:'createdAt',setToServerValue:'REQUEST_TIME'}]})
  const send=writes=>fetch(root.slice(0,-1)+':commit',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({writes})})
@@ -45,7 +104,7 @@ function start(){
  if(running)return
  if(content.className==='break138'){location.reload();return}
  running=true
- const s=document.createElement('script');s.src='guest.js?v=wall29';document.body.append(s)
+ const s=document.createElement('script');s.src='guest.js?v=wall30';document.body.append(s)
 }
 async function status138(){
  clearTimeout(retry)
