@@ -13,6 +13,21 @@ layout.innerHTML=`<header><a class="logo" href="./" aria-label="138"><svg viewBo
 <aside><h2>Мой профиль</h2><section id="identity"></section><h2>О скваде</h2><section class="aboutcard"><b>138 / Discord</b><p>Здесь собираемся поиграть, послушать музыку и просто поболтать.</p><small>Стену видят все. Писать могут участники сервера 138.</small></section></aside>`
 const by=id=>document.getElementById(id)
 const dialog=document.querySelector('dialog')
+let verified138=new Set()
+function badge138(el,name){
+ if(!name)return
+ el.dataset.verify=name
+ el.querySelector('svg')?.remove()
+ if(verified138.has('@'+name))el.insertAdjacentHTML('beforeend','<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Верифицирован" width="18" height="18" viewBox="0 0 24 24" style="vertical-align:-.17em;margin-left:5px;display:inline-block"><title>Верифицирован в 138</title><path fill="#ff602c" d="M12 0 15 2.4 19 2.3 20 6 23.5 8 22 12 23.5 16 20 18 19 21.7 15 21.6 12 24 9 21.6 5 21.7 4 18 .5 16 2 12 .5 8 4 6 5 2.3 9 2.4Z"/><path fill="none" stroke="#111" stroke-width="3" d="m6.6 11.8 3.6 3.6 7.5-7.5"/></svg>')
+}
+async function verification138(){
+ try{
+ const r=await fetch(root+'verifedusers/username',{cache:'no-store'})
+ const fields=r.ok?(await r.json()).fields||{}:{}
+ verified138=new Set(Object.keys(fields).filter(k=>fields[k]?.booleanValue===true))
+ }catch{verified138.clear()}
+ document.querySelectorAll('[data-verify]').forEach(el=>badge138(el,el.dataset.verify))
+}
 function showProfile(target,person=user||remembered){
  target.replaceChildren()
  const card=document.createElement('div');card.className='profile138'
@@ -23,6 +38,7 @@ function showProfile(target,person=user||remembered){
  }else avatar.textContent=person?.displayName?.slice(0,1)||'◉'
  const title=document.createElement('strong');title.textContent=person?.displayName||'Гость'
  const note=document.createElement('small');note.textContent=person?'@'+person.username:'Войди через Discord, чтобы писать на стене.'
+ badge138(title,person?.username)
  card.append(cover,avatar,title,note)
  if(person){
  const label=document.createElement('div');label.className='tag138';label.textContent='138  /  DISCORD';card.append(label);followControl(card,person.username)
@@ -42,6 +58,7 @@ function showProfile(target,person=user||remembered){
  const caption=document.createElement('small');caption.textContent=post.querySelector('small').textContent
  const body=document.createElement('p');body.textContent=post.querySelector('p').textContent||post.dataset.media||'Вложение'
  const title=document.createElement('b');title.textContent=person.displayName
+ badge138(title,person.username)
  jump.append(title,caption,body)
  jump.className='jump138';list.append(jump)
  }
@@ -88,7 +105,7 @@ by('about').onclick=()=>openPanel(false)
 by('me').onclick=()=>openPanel(true)
 by('home').onclick=()=>!page138.hidden?back138():window.scrollTo({top:0,behavior:'smooth'})
 by('write').onclick=()=>{back138();if(!user)return login138();auth.querySelector('textarea').focus()}
-by('reload').onclick=()=>{wall.replaceChildren();load(wall,'publicPosts')}
+by('reload').onclick=()=>{verification138();wall.replaceChildren();load(wall,'publicPosts')}
 function btn(label,fn){
  const el=document.createElement('button')
  el.className='link';el.textContent=label;el.onclick=fn
@@ -114,7 +131,7 @@ async function load(box,path,token=''){
  if(f.avatar?.stringValue?.startsWith('https://cdn.discordapp.com/avatars/')){const img=document.createElement('img');img.className='ava';img.src=f.avatar.stringValue;item.append(img)}
  item.dataset.author=f.username.stringValue
  const author=btn(name.textContent,()=>openPanel(true,{username:f.username.stringValue,displayName:f.displayName.stringValue,avatar:f.avatar?.stringValue}))
- author.className='author138';followControl(item,f.username.stringValue);item.append(author,info,body)
+ author.className='author138';badge138(author,f.username.stringValue);followControl(item,f.username.stringValue);item.append(author,info,body)
  if(path==='publicPosts')readAttachment(body)
  if(path==='publicPosts'){
  const replies=document.createElement('div')
@@ -289,7 +306,7 @@ function render(){
  cancelMedia()
  auth.replaceChildren()
  showProfile(by('identity'))
- if(user){const who=document.createElement('span');who.className='who';who.textContent=user.displayName;auth.append(who)}
+ if(user){const who=document.createElement('span');who.className='who';who.textContent=user.displayName;badge138(who,user.username);auth.append(who)}
  document.querySelector('#badge').textContent=user?'@'+user.username:remembered?'@'+remembered.username+' · просмотр':'Гость'
  if(user){
  auth.append(btn('Выйти',()=>{clearSession();render()}))
@@ -585,3 +602,5 @@ by('videos').onclick=async()=>{
  show(0)
 }
 render()
+
+verification138()
