@@ -1,0 +1,32 @@
+.logo{color:#faf8f5}
+main,aside,dialog,#badge{overflow-wrap:anywhere}
+.walltitle{display:flex;align-items:center;justify-content:space-between;margin:5px 0 18px}
+.walltitle h1{margin:0;border:0;padding:0}
+.walltitle button,.walltitle small{color:#aaa;font-size:13px}
+.walltitle button:hover{color:var(--orange)}
+#wall article,#auth,aside section,#welcome{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:21px;margin-bottom:16px}
+#welcome{position:relative;isolation:isolate;overflow:hidden;padding:26px;background:linear-gradient(90deg,#141116 0%,#18121ad9 38%,#24162618),url(dusk.webp) center 46%/cover}
+#welcome small{font-size:11px;letter-spacing:2px;color:#ff9568;font-weight:800}
+#welcome h2{margin:9px 0 3px;letter-spacing:-1px;font-size:clamp(24px,3vw,35px)}
+#welcome p{margin:0;color:#eee;font-size:14px}
+#auth{margin-bottom:30px}
+#auth>button:first-child{margin-left:auto}
+#auth>.primary:first-child{width:100%;margin:0}
+#auth>.who{float:left;font-weight:800}
+#auth form,#wall form{background:none;padding:0}
+form textarea{min-height:92px;resize:vertical}
+form button.primary{justify-self:end}
+aside section small,article small,form small{white-space:normal;display:block}
+aside section{margin-bottom:28px}
+aside h2{margin:0 0 16px}
+aside p{font-size:14px}
+#identity .row,dialog .row{margin-bottom:9px}
+#wall .ava{float:left;margin-right:12px}
+#wall article p{clear:both;padding-top:8px}
+#wall article article{border:0;border-left:2px solid #474747;border-radius:0;padding:5px 0 5px 14px;margin:15px 0}
+#wall article article p{margin-bottom:0}
+#wall:has(> .empty){border:1px dashed #383838;border-radius:18px;text-align:center;padding:40px 10px;color:#aaa}
+.empty i{display:block;color:var(--orange);margin-bottom:10px}
+dialog section{padding:22px 0 4px}
+@media(max-width:690px){#welcome,#wall article,#auth{padding:16px}nav button{width:30%}#badge{white-space:normal;max-width:44vw}#welcome p{font-size:13px}}
+.empty i[class]{display:inline-flex}.empty{text-align:center}
