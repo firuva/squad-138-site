@@ -484,8 +484,9 @@ function start(){
  if(running)return
  if(content.className==='break138'){location.reload();return}
  running=true
- const s=document.createElement('script');s.src='guest.js?v=wall38';s.onload=()=>{
+ const s=document.createElement('script');s.src='guest.js?v=wall39';s.onload=()=>{
  window.maskStart138()
+ const alerts=document.createElement("script");alerts.src="notifications.js?v=1";document.body.append(alerts)
  const button=document.createElement('button')
  button.setAttribute('aria-label','Правила')
  button.title='Правила'

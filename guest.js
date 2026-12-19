@@ -557,6 +557,7 @@ window.addEventListener('storage',e=>{
 })
 
 function clearSession(){
+ window.notifyLogout138?.(user)
  forget138()
  user=null;remembered=null;popup=null
  try{sessionStorage.removeItem(sessionKey);sessionStorage.removeItem(profileKey)}catch{}
@@ -621,6 +622,7 @@ function followControl(box,name){
  const res=await fetch(followDoc(),{method:'PATCH',headers:headers138(),body:JSON.stringify({fields:{names:{arrayValue:{values:[...next].map(stringValue=>({stringValue}))}}}})})
  if(owner!==account)return
  if(!res.ok)throw Error()
+ if(next.has(name))window.notifyEvent138?.({kind:'follow',name},user)
  following=next
  notice.textContent=next.has(name)?'Подписка на @'+name+' оформлена.':'Подписка на @'+name+' отменена.'
  if(!since)since=new Date().toISOString()
@@ -704,6 +706,7 @@ setInterval(ping138,60000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ping138()})
 
 function render(){
+ window.notifyUpdate138?.()
  watchBan138()
  resetLive138();ping138()
  profiles138.clear();updateSelf138()
@@ -908,6 +911,8 @@ function composer(box,path){
  const name=root.split('/v1/')[1]+path+'/'+crypto.randomUUID()
  const res=await window.send138(root,name,fields,user.idToken)
  if(!res.ok)throw Error(String(res.status))
+ const parts=name.split('/publicPosts/')[1].split('/')
+ window.notifyEvent138?.({kind:'message',post:parts[0],comment:parts[2]},user)
  if(!form.isConnected)return
  area.value='';payload.clear();msg.textContent=''
  if(box===auth){wall.replaceChildren();load(wall,path)}
@@ -961,6 +966,7 @@ function heart(post){
  {update:{name:root.split('/v1/')[1]+'privateLikes/'+u.sub,fields},currentDocument:likes.updateTime?{updateTime:likes.updateTime}:{exists:false}}]
  const r=await window.siteFetch138(root.slice(0,-1)+':commit',{method:'POST',headers:headers138(),body:JSON.stringify({writes})})
  if(!r.ok)throw Error()
+ if(delta>0)window.notifyEvent138?.({kind:'like',post:id},u)
  const [a,c]=(await r.json()).writeResults
  if(user===u)likes={fields,updateTime:c.updateTime}
  post.updateTime=a.updateTime
