@@ -389,7 +389,11 @@ function attachments(form,msg){
  if([404,405,503].includes(grant.status))throw Error('Хранилище ещё не подключено. Файл не отправлен.')
  if(grant.status===415)throw Error('Формат не поддерживается. Попробуй MP4, WebM, MP3, JPEG или PNG.')
  if(grant.status===401||grant.status===403)throw Error('Загрузка недоступна. Проверь вход и разрешение на публикацию.')
- if(!grant.ok)throw Error('Не удалось подтвердить загрузку. Попробуй позже.')
+ if(!grant.ok){
+ const {code}=await grant.json().catch(()=>({}))
+ const reason=typeof code==='string'&&/^[a-z0-9-]{1,32}$/.test(code)?' / '+code:''
+ throw Error('Не удалось подтвердить загрузку ('+grant.status+reason+'). Файл не отправлен.')
+ }
  const {params,token}=await grant.json()
  if(!token||!params?.fileName||dead||current!==blob)throw Error('Вложение изменилось. Повтори публикацию.')
  const data=new FormData()
