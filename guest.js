@@ -383,7 +383,7 @@ function article138(post,person,path){
  item.dataset.author=f.username.stringValue
  const bot=f.authorId?.stringValue==='bot_kapi'
  const author=btn(name.textContent,()=>bot?kapi138():openPanel(true,{member:!!person,username:f.username.stringValue,displayName:f.displayName.stringValue,avatar:f.avatar?.stringValue}))
- author.className='author138';if(bot)author.textContent+=' · ИИ';else{badge138(author,f.username.stringValue,!!person);followControl(item,f.username.stringValue)}item.append(author,info,body)
+ author.className='author138';if(bot)window.botMarks138(author,root,badge138);else{badge138(author,f.username.stringValue,!!person);followControl(item,f.username.stringValue)}item.append(author,info,body)
  if(bot&&path==='publicPosts')window.authorFace138(item,author,post,btn,true)
  if(path==='publicPosts')readAttachment(body)
  if(path==='publicPosts'){

@@ -147,8 +147,23 @@ window.send138=async(root,name,fields,token)=>{
  }
  return send([original])
 }
+let kapiData
+function getKapi138(root){
+ if(!kapiData)kapiData=fetch(root+'bots/kapi',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)
+ return kapiData
+}
+window.botMarks138=(el,root,badge)=>{
+ const chip=document.createElement('span')
+ chip.textContent='ИИ';chip.style.cssText='display:inline-block;background:#ffab80;color:#182539;font:800 11px system-ui;border-radius:6px;padding:2px 6px;vertical-align:middle;margin-left:5px'
+ el.append(chip)
+ getKapi138(root).then(data=>{
+ const f=data?.fields
+ if(f?.isBot?.booleanValue!==true||f.verified?.booleanValue!==true)return
+ el.dataset.botVerified='yes';badge(el,'kapi');delete el.dataset.verify
+ })
+}
 window.loadKapi138=(panel,root,badge138)=>{
- fetch(root+'bots/kapi',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{
+ getKapi138(root).then(data=>{
  const f=data?.fields
  if(!panel.isConnected||f?.isBot?.booleanValue!==true)return
  const title=panel.querySelector('strong')
@@ -172,7 +187,7 @@ function start(){
  if(running)return
  if(content.className==='break138'){location.reload();return}
  running=true
- const s=document.createElement('script');s.src='guest.js?v=wall33';document.body.append(s)
+ const s=document.createElement('script');s.src='guest.js?v=wall34';document.body.append(s)
 }
 async function status138(){
  clearTimeout(retry)
