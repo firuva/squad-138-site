@@ -75,7 +75,7 @@ function showProfile(target,person=user||remembered){
  for(const post of posts){
  const jump=btn('',()=>{back138();filtered=false;applyFeed();post.closest('#wall > article').querySelector('.thread138[aria-expanded=false]')?.click();post.scrollIntoView({block:'center',behavior:'smooth'})})
  const caption=document.createElement('small');caption.textContent=post.querySelector('small').textContent
- const body=document.createElement('p');body.textContent=post.querySelector('p').textContent||post.dataset.media||'Вложение'
+ const body=document.createElement('p');body.textContent=post.querySelector('p').firstChild?.nodeValue||post.dataset.media||'Вложение'
  const title=document.createElement('b');title.textContent=person.displayName
  badge138(title,person.username)
  jump.append(title,caption,body)
@@ -421,7 +421,40 @@ const mediaTypes={image:'Фото',video:'Видео',audio:'Аудио',voice:'
 function safeLink(value){
  try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&u.href.length<1500?u.href:''}catch{return ''}
 }
+function sound138(box,kind,url){
+ const card=document.createElement('div')
+ card.className='sound138'
+ card.innerHTML='<audio preload="metadata"></audio><button type="button" aria-label="Воспроизвести"><svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M6 3L21 12L6 21Z"/></svg></button><div><div><b></b><time>0:00 / --:--</time></div><input type="range" min="0" max="1000" value="0" aria-label="Перемотка" disabled></div><button type="button" aria-label="Выключить звук"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path d="M15 8Q19 12 15 16M18 4Q26 12 18 20"/></svg></button>'
+ const a=card.querySelector('audio'),[play,mute]=card.querySelectorAll('button'),seek=card.querySelector('input'),time=card.querySelector('time'),title=card.querySelector('b')
+ title.textContent=kind==='voice'?'Голосовое':'Аудиозапись'
+ const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
+ function sync(){
+ const ok=Number.isFinite(a.duration)&&a.duration>0
+ seek.disabled=!ok
+ seek.value=ok?Math.round(1000*a.currentTime/a.duration):0
+ seek.style.setProperty('--pos',seek.value/10+'%')
+ time.textContent=fmt(a.currentTime)+' / '+(ok?fmt(a.duration):'--:--')
+ seek.setAttribute('aria-valuetext',time.textContent)
+ play.setAttribute('aria-label',a.paused?'Воспроизвести':'Пауза')
+ play.querySelector('path').setAttribute('d',a.paused?'M6 3L21 12L6 21Z':'M5 4H10V20H5ZM14 4H19V20H14Z')
+ }
+ a.ontimeupdate=a.ondurationchange=a.onpause=a.onended=sync
+ a.onplay=()=>{document.querySelectorAll('audio,video').forEach(el=>{if(el!==a&&!el.paused)el.pause()});sync()}
+ seek.oninput=()=>{if(!seek.disabled)a.currentTime=a.duration*seek.value/1000;sync()}
+ play.onclick=()=>{if(a.paused)a.play().catch(e=>{if(e.name!=='AbortError')title.textContent='Ошибка аудио'});else a.pause()}
+ mute.onclick=()=>{
+ a.muted=!a.muted;mute.setAttribute('aria-label',a.muted?'Включить звук':'Выключить звук')
+ mute.querySelector('path:last-child').setAttribute('d',a.muted?'M16 9L22 15M22 9L16 15':'M15 8Q19 12 15 16M18 4Q26 12 18 20')
+ }
+ a.onerror=()=>{
+ if(url.startsWith('https://')){
+ const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Открыть аудио ↗';card.replaceWith(link)
+ }else card.replaceWith('Не удалось открыть аудио. Проверь формат.')
+ }
+ box.append(card);a.src=url
+}
 function attachView(box,kind,url){
+ if(kind==='audio'||kind==='voice')return sound138(box,kind,url)
  const el=document.createElement(kind==='image'?'img':kind==='video'?'video':'audio')
  el.className='attachment';el.controls=true;el.preload='none';el.referrerPolicy='no-referrer';el.alt=mediaTypes[kind]
  if(kind==='video'){el.playsInline=true;el.preload='metadata';el.style.aspectRatio='16/9'}
@@ -451,13 +484,14 @@ function attachments(form,msg){
  const b=btn(label,fn);b.type='button';b.prepend(Object.assign(document.createElement('i'),{className:'icon-'+icon}));bar.append(b);return b
  }
  function clear(){
+ preview.querySelector('audio,video')?.pause()
  if(local)URL.revokeObjectURL(local)
  local='';blob=null;link='';file.value='';preview.replaceChildren();msg.textContent=''
  }
  function show(type,data,url=''){
  clear();kind=type;blob=data;link=url
  if(data)local=URL.createObjectURL(data)
- if(local){attachView(preview,type,local);const note=document.createElement('small');note.textContent='При публикации файл отправится в ImageKit и будет доступен всем по ссылке.';preview.append(note)}else preview.textContent='Ссылка: '+new URL(url).hostname
+ if(local){attachView(preview,type,local)}else preview.textContent='Ссылка: '+new URL(url).hostname
  const remove=btn('Убрать вложение',clear);remove.type='button';preview.append(remove)
  }
  for(const [k,accept,icon] of [['image','image/jpeg,image/png,image/webp,image/gif','image'],['video','video/mp4,video/webm','video'],['audio','audio/*','headphones']]){

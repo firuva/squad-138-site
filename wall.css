@@ -144,3 +144,14 @@ body:before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A
 .blankGuest138 button.link{margin:auto;color:#ff986e;padding:8px 16px;background:#392728;border-radius:24px}
 #person138.cinema138:has(.blankGuest138){padding-top:32px}
 @media(max-width:690px){.guestMode138 #auth{padding:0 16px 16px}.guestMode138 #welcome{padding-bottom:12px}.guestMode138 #badge{background:#1a2c41;color:#d1e6fa;padding:5px 12px;border-radius:20px}.guestMode138 #write{display:none}}
+.sound138{display:flex;align-items:center;gap:13px;padding:14px;margin:14px 0 8px;border-radius:17px;border:1px solid #384454;background:linear-gradient(115deg,#412d2b,#1c2939 40%,#192536);white-space:normal;cursor:default}
+.sound138>div{flex:1;min-width:0}
+.sound138>div>div{display:flex;align-items:center;justify-content:space-between;gap:3px 8px;flex-wrap:wrap}
+.sound138 b{font-size:14px;color:#fff}
+.sound138 time{font-size:12px;font-variant-numeric:tabular-nums;color:#c6d0df}
+#wall .sound138 button,#auth .sound138 button{display:grid;place-items:center;margin:0;padding:0;width:34px;height:40px;color:#dbe8f6;border:0;background:transparent;flex:none}
+#wall .sound138 button:first-of-type,#auth .sound138 button:first-of-type{width:46px;height:46px;background:#ff703d;color:#201410;border-radius:50%;box-shadow:0 3px 17px #ff602c30}
+.sound138 input[type=range]{display:block;width:100%;height:24px;cursor:pointer;margin:3px 0 -4px;padding:0;appearance:none;border:0;background:linear-gradient(to right,#ff794c var(--pos,0%),#49596f var(--pos,0%)) center/100% 5px no-repeat}
+.sound138 input::-webkit-slider-thumb{appearance:none;width:13px;height:13px;background:#ff895e;border-radius:50%}
+.sound138 input::-moz-range-thumb{width:13px;height:13px;border:none;background:#ff895e;border-radius:50%}
+@media(max-width:480px){.sound138{padding:10px;gap:8px}.sound138 b{font-size:12px}.sound138 time{font-size:11px}}
