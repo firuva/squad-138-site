@@ -195,11 +195,14 @@ window.loadKapi138=(panel,root,badge138)=>{
 }
 let running=false,unsubscribe,retry
 const content=document.querySelector('.layout')
-function pause(error=false){
+function pause(error=false,message){
  if(running){location.reload();return}
  content.className='break138'
  content.innerHTML='<section><img src="138.svg?v=ny" alt="138"><small>138 / ТЕХРАБОТЫ</small><h1>Сайт временно выключен</h1><p></p><a href="https://discord.gg/nDbmAqg73c" rel="noopener noreferrer" target="_blank">Открыть Discord ↗</a></section>'
- content.querySelector('p').textContent=error?'Проверяем доступность сайта. Повторим попытку автоматически.':'Пока мы работаем над сайтом, заглядывай в Discord. Страница откроется сама, когда всё будет готово.'
+ const reason=typeof message==='string'?message.trim():''
+ const paragraph=content.querySelector('p')
+ if(reason){paragraph.style.whiteSpace='pre-line';paragraph.style.overflowWrap='anywhere'}
+ paragraph.textContent=error?'Проверяем доступность сайта. Повторим попытку автоматически.':reason||'Пока мы работаем над сайтом, заглядывай в Discord. Страница откроется сама, когда всё будет готово.'
 }
 function start(){
  if(running)return
@@ -217,7 +220,8 @@ async function status138(){
  unsubscribe=fs.onSnapshot(fs.doc(db,'settings/wall'),{includeMetadataChanges:true},snap=>{
  if(snap.metadata.fromCache)return
  clearTimeout(retry)
- if(snap.data()?.paused!==false)pause()
+ const wall=snap.data()
+ if(wall?.paused!==false)pause(false,wall?.paused===true?wall.message:undefined)
  else start()
  },fail)
  }catch{fail()}
