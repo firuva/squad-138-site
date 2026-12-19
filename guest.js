@@ -2,6 +2,7 @@ const root='https://firestore.googleapis.com/v1/projects/server-934a3/databases/
 const layout=document.querySelector('.layout')
 layout.innerHTML=`<header><a class="logo" href="./" aria-label="138"><svg viewBox="0 0 149 50" width="126" aria-label="138"><g fill="currentColor" transform="translate(10 1) skewX(-11)"><path d="M0 9 16 0H30V48H14V16L0 23Z"/><path d="M35 0H70L77 7V19L71 24 77 29V41L70 48H34V36H61V29H43V19H61V12H35Z"/><path fill-rule="evenodd" d="M88 0H116L123 7V19L117 24 123 29V41L116 48H88L81 41V29L87 24 81 19V7ZM96 11V19H108V11ZM96 29V37H108V29Z"/><path fill="#ff602c" d="M128 35H141V48H128Z"/></g></svg></a>
 <nav><button class="active" id="home" aria-label="Стена"><i class="icon-panels-top-left"></i><span>Стена</span></button>
+<button id="videos" aria-label="Видео"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="4"/><path d="M10 9v6l5-3z"/></svg><span>Видео</span></button>
 <button id="me" aria-label="Профиль"><i class="icon-user-round"></i><span>Профиль</span></button>
 <button id="about" aria-label="О скваде"><i class="icon-users"></i><span>О скваде</span></button></nav>
 <button class="primary new" id="write"><i class="icon-plus"></i>Новый пост</button>
@@ -58,6 +59,7 @@ const main138=document.querySelector('main'),page138=document.createElement('mai
 page138.id='person138';page138.hidden=true;main138.after(page138)
 let offset138=0
 function back138(){
+ stopClips()
  if(page138.hidden)return
  if(location.hash==='#profile')history.replaceState(null,'',location.pathname+location.search)
  page138.hidden=true;page138.replaceChildren();main138.hidden=false
@@ -66,6 +68,7 @@ function back138(){
 }
 function openPanel(profile,person=user||remembered){
  if(profile){
+ stopClips()
  if(person&&person===(user||remembered))history.replaceState(null,'','#profile')
  if(page138.hidden)offset138=window.scrollY
  const panel=document.createElement('section')
@@ -100,6 +103,7 @@ async function load(box,path,token=''){
  const res=await fetch(root+path+'?'+query.toString().replaceAll('+','%20'))
  if(!res.ok)throw Error(String(res.status))
  const data=await res.json()
+ if(box===wall&&status.isConnected){if(!token)pages.clear();pages.set(token,data)}
  const fragment=document.createDocumentFragment()
  for(const post of data.documents||[]){
  const f=post.fields, item=document.createElement('article')
@@ -129,7 +133,7 @@ async function load(box,path,token=''){
  replies.className='replies138'
  body.onclick=e=>{if(e.target===body)button.click()}
  body.style.cursor='pointer'
- item.append(button,replies)
+ item.append(heart(post),button,replies)
  }
  fragment.append(item)
  }
@@ -281,6 +285,7 @@ setInterval(checkNews,180000)
 
 function render(){
  restoreFollows()
+ restoreLikes()
  cancelMedia()
  auth.replaceChildren()
  showProfile(by('identity'))
@@ -453,5 +458,130 @@ function composer(box,path){
  }catch(e){msg.textContent=e.message==='429'?'Достигнут лимит запросов. Повтори позже.':e.message==='403'?'Firestore отклонил запись (403). Текст сохранён в форме. Проверь правила и ограничения публикации.':/^[А-Я]|^ImageKit/.test(e.message)?e.message:'Не удалось опубликовать. Проверь соединение.'}
  finally{submit.disabled=false}
  }
+}
+const pages=new Map(), counts=new Map()
+let likes=null,busy=false
+function paintLikes(){
+ document.querySelectorAll('[data-heart]').forEach(b=>{
+ const id=b.dataset.heart,on=likes?.fields?.items?.mapValue?.fields?.[id]?.booleanValue===true
+ b.setAttribute('aria-pressed',String(on))
+ b.setAttribute('aria-label',(on?'Убрать лайк':'Нравится')+': '+counts.get(id))
+ b.textContent=(on?'♥ ':'♡ ')+counts.get(id)
+ b.disabled=busy
+ })
+}
+async function restoreLikes(){
+ const u=user
+ likes=null;paintLikes()
+ if(!u)return
+ try{
+ const r=await fetch(root+'privateLikes/'+encodeURIComponent(u.sub),{headers:headers138()})
+ const d=r.ok?await r.json():r.status===404?{}:null
+ if(user===u){likes=d;paintLikes()}
+ }catch{}
+}
+function heart(post){
+ const id=post.name.split('/').pop()
+ if(!counts.has(id)||!busy)counts.set(id,Number(post.fields.likes?.integerValue||0))
+ const b=btn('',async()=>{
+ if(!user||user.memberUntil<=Date.now())return login138()
+ if(busy)return
+ busy=true;paintLikes()
+ const u=user
+ try{
+ if(!likes)await restoreLikes()
+ if(!likes||user!==u)throw Error()
+ const items={...likes.fields?.items?.mapValue?.fields}
+ const delta=items[id]?.booleanValue?-1:1
+ if(delta<0)delete items[id];else items[id]={booleanValue:true}
+ const fields={last:{stringValue:id},items:{mapValue:{fields:items}}}
+ const writes=[
+ {transform:{document:post.name,fieldTransforms:[{fieldPath:'likes',increment:{integerValue:String(delta)}}]}},
+ {update:{name:root.split('/v1/')[1]+'privateLikes/'+u.sub,fields},currentDocument:likes.updateTime?{updateTime:likes.updateTime}:{exists:false}}]
+ const r=await fetch(root.slice(0,-1)+':commit',{method:'POST',headers:headers138(),body:JSON.stringify({writes})})
+ if(!r.ok)throw Error()
+ const [a,c]=(await r.json()).writeResults
+ if(user===u)likes={fields,updateTime:c.updateTime}
+ const n=Number(a.transformResults[0].integerValue)
+ counts.set(id,n)
+ for(const page of pages.values())for(const doc of page.documents||[])if(doc.name===post.name)doc.fields.likes={integerValue:String(n)}
+ }catch{await restoreLikes();alert('Не удалось сохранить лайк. Обнови ленту и попробуй ещё раз.')}
+ finally{busy=false;paintLikes()}
+ })
+ b.className='heart138';b.dataset.heart=id;queueMicrotask(paintLikes);return b
+}
+let clipsRun
+function stopClips(){
+ clipsRun?.abort();clipsRun=null
+ by('videos').classList.remove('active')
+ page138.classList.remove('cinema138')
+ page138.querySelectorAll('video').forEach(v=>v.pause())
+}
+by('videos').onclick=async()=>{
+ back138()
+ offset138=window.scrollY
+ document.querySelectorAll('video,audio').forEach(v=>v.pause())
+ const {signal}=clipsRun=new AbortController()
+ main138.hidden=true;page138.hidden=false
+ by('home').classList.remove('active');by('videos').classList.add('active')
+ page138.classList.add('cinema138')
+ page138.textContent='Загружаю видео…'
+ window.scrollTo(0,0)
+ const list=[],seen=new Set()
+ let token=''
+ try{
+ do{
+ let page=pages.get(token)
+ if(!page){
+ const r=await fetch(root+'publicPosts?pageSize=10&orderBy=createdAt%20desc'+(token?'&pageToken='+encodeURIComponent(token):''),{signal})
+ if(!r.ok)throw Error()
+ page=await r.json();pages.set(token,page)
+ }
+ for(const post of page.documents||[]){
+ const t=post.fields.text.stringValue,m=t.match(/(?:^|\n)\[138:video\] (https:\/\/\S+)$/)
+ if(m&&safeLink(m[1])&&!seen.has(post.name)){
+ seen.add(post.name);list.push({post,url:safeLink(m[1]),caption:t.slice(0,m.index)})
+ }
+ }
+ token=page.nextPageToken
+ }while(token&&!signal.aborted)
+ }catch{if(!signal.aborted)page138.replaceChildren(btn('Загрузить видео заново',()=>by('videos').click()));return}
+ if(signal.aborted)return
+ if(!list.length){page138.textContent='Пока нет видео. Добавь ролик к посту на стене.';return}
+ for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
+ let index=0,start,lock=0
+ const stage=document.createElement('div'),bar=document.createElement('div')
+ stage.className='reel138';bar.className='reelBar138'
+ page138.replaceChildren(stage,bar)
+ function show(step){
+ index=(index+step+list.length)%list.length
+ stage.querySelector('video')?.pause()
+ const {post,url,caption}=list[index]
+ stage.replaceChildren()
+ const play=()=>{
+ const canvas=document.createElement('canvas'),v=document.createElement('video')
+ canvas.width=90;canvas.height=160
+ v.controls=v.loop=v.playsInline=v.muted=true
+ v.onloadeddata=()=>{
+ const w=v.videoWidth,h=v.videoHeight,k=Math.max(90/w,160/h)
+ canvas.getContext('2d').drawImage(v,(90-w*k)/2,(160-h*k)/2,w*k,h*k)
+ }
+ v.onerror=()=>{if(v.isConnected)stage.textContent='Видео недоступно'}
+ stage.replaceChildren(canvas,v);v.src=url
+ if(!document.hidden)v.play().catch(()=>{})
+ }
+ if(url.startsWith('https://ik.imagekit.io/ou4xdmnua/squad138/'))play()
+ else stage.append(btn('Смотреть · '+new URL(url).hostname,play))
+ const info=document.createElement('div')
+ info.textContent='@'+post.fields.username.stringValue+' · '+(index+1)+' / '+list.length+(caption?' · '+caption:'')
+ bar.replaceChildren(info,heart(post))
+ if(list.length>1)bar.append(btn('↑',()=>show(-1)),btn('↓',()=>show(1)))
+ }
+ stage.ontouchstart=e=>start=e.touches[0].clientY
+ stage.ontouchend=e=>{const d=start-e.changedTouches[0].clientY;if(Math.abs(d)>45&&list.length>1)show(Math.sign(d))}
+ stage.onwheel=e=>{if(e.ctrlKey)return;e.preventDefault();if(list.length>1&&Math.abs(e.deltaY)>8&&Date.now()>lock){show(Math.sign(e.deltaY));lock=Date.now()+550}}
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')back138();else if(list.length>1&&['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();show(e.key==='ArrowUp'?-1:1)}},{signal})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stage.querySelector('video')?.pause()},{signal})
+ show(0)
 }
 render()
