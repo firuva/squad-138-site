@@ -37,12 +37,14 @@ function showProfile(target,person=user){
  for(const el of tabs.children)el.classList.toggle('selected',el===button)
  list.replaceChildren()
  for(const post of posts){
- const jump=btn('',()=>{dialog.close();post.scrollIntoView({block:'center',behavior:'smooth'})})
+ const jump=btn('',()=>{back138();filtered=false;applyFeed();post.closest('#wall > article').querySelector('.thread138[aria-expanded=false]')?.click();post.scrollIntoView({block:'center',behavior:'smooth'})})
  const caption=document.createElement('small');caption.textContent=post.querySelector('small').textContent
- jump.append(caption,(post.querySelector('p').textContent.slice(0,110)||post.dataset.media||'Вложение'))
+ const body=document.createElement('p');body.textContent=post.querySelector('p').textContent||post.dataset.media||'Вложение'
+ const title=document.createElement('b');title.textContent=person.displayName
+ jump.append(title,caption,body)
  jump.className='jump138';list.append(jump)
  }
- if(!posts.length)list.textContent='Пока пусто'
+ if(!posts.length){list.className='blank138';list.textContent='Здесь пока нет записей'}else list.className=''
  }
  for(const [label,posts] of [['Посты',mine],['Ответы',replies],['Медиа',media]]){
  const tab=btn(label+' '+posts.length,()=>choose(tab,posts));tabs.append(tab)
@@ -52,16 +54,35 @@ function showProfile(target,person=user){
  }
  target.append(card)
 }
+const main138=document.querySelector('main'),page138=document.createElement('main')
+page138.id='person138';page138.hidden=true;main138.after(page138)
+let offset138=0
+function back138(){
+ if(page138.hidden)return
+ page138.hidden=true;page138.replaceChildren();main138.hidden=false
+ by('home').classList.add('active');by('me').classList.remove('active')
+ window.scrollTo(0,offset138)
+}
 function openPanel(profile,person=user){
+ if(profile){
+ if(page138.hidden)offset138=window.scrollY
+ const panel=document.createElement('section')
+ page138.replaceChildren(btn('← На стену',back138),panel)
+ showProfile(panel,person)
+ if(!person)panel.append(btn('Войти через Discord',()=>{back138();auth.querySelector('button').click()}))
+ main138.hidden=true;page138.hidden=false
+ by('home').classList.remove('active');by('me').classList.add('active')
+ window.scrollTo(0,0);return
+ }
  dialog.replaceChildren(btn('Закрыть',()=>dialog.close()))
  const panel=document.createElement('section')
- if(profile)showProfile(panel,person);else panel.append(document.querySelector('.aboutcard').cloneNode(true))
+ panel.append(document.querySelector('.aboutcard').cloneNode(true))
  dialog.append(panel);dialog.showModal()
 }
 by('about').onclick=()=>openPanel(false)
 by('me').onclick=()=>openPanel(true)
-by('home').onclick=()=>window.scrollTo({top:0,behavior:'smooth'})
-by('write').onclick=()=>{const el=auth.querySelector('textarea')||auth.querySelector('button');el.focus();if(!user)el.click()}
+by('home').onclick=()=>!page138.hidden?back138():window.scrollTo({top:0,behavior:'smooth'})
+by('write').onclick=()=>{back138();const el=auth.querySelector('textarea')||auth.querySelector('button');el.focus();if(!user)el.click()}
 by('reload').onclick=()=>{wall.replaceChildren();load(wall,'publicPosts')}
 function btn(label,fn){
  const el=document.createElement('button')
@@ -91,7 +112,21 @@ async function load(box,path,token=''){
  if(path==='publicPosts')readAttachment(body)
  if(path==='publicPosts'){
  const replies=document.createElement('div')
- const button=btn('Комментарии',()=>{button.remove();if(user)composer(replies,path+'/'+encodeURIComponent(post.name.split('/').pop())+'/comments');load(replies,path+'/'+encodeURIComponent(post.name.split('/').pop())+'/comments')})
+ replies.hidden=true
+ const threadPath=path+'/'+encodeURIComponent(post.name.split('/').pop())+'/comments'
+ const button=btn('',()=>{
+ const open=replies.hidden
+ replies.hidden=!open;button.setAttribute('aria-expanded',String(open))
+ if(!open||replies.childElementCount)return
+ if(user)composer(replies,threadPath)
+ else replies.append(btn('Войти через Discord, чтобы ответить',()=>auth.querySelector('button').click()))
+ load(replies,threadPath)
+ })
+ button.className='link thread138';button.setAttribute('aria-expanded','false')
+ button.innerHTML='<i class="icon-message-circle"></i><span>Обсудить</span>'
+ replies.className='replies138'
+ body.onclick=e=>{if(e.target===body)button.click()}
+ body.style.cursor='pointer'
  item.append(button,replies)
  }
  fragment.append(item)
@@ -101,6 +136,10 @@ async function load(box,path,token=''){
  fragment.append(more)
  }else if(!token&&!data.documents?.length){const empty=document.createElement('div');empty.className='empty';empty.innerHTML=path==='publicPosts'?'<i class="icon-message-circle"></i><br>Публикаций пока нет.':'Комментариев пока нет.';fragment.append(empty)}
  status.replaceWith(fragment);applyFeed()
+ if(path!=='publicPosts'){
+ const count=box.querySelectorAll(':scope > article').length
+ box.previousElementSibling.querySelector('span').textContent=count+(data.nextPageToken?'+':'')
+ }
  }catch(e){
  status.textContent=e.message==='429'?'Лимит запросов исчерпан. Попробуй позже.':e.message==='403'?'Гостевой доступ к ленте пока закрыт.':'Не удалось загрузить записи.'
  const retry=btn('Повторить',()=>{status.remove();load(box,path,token)})
@@ -282,7 +321,7 @@ function attachments(form,msg){
  function show(type,data,url=''){
  clear();kind=type;blob=data;link=url
  if(data)local=URL.createObjectURL(data)
- attachView(preview,type,local||url)
+ if(local)attachView(preview,type,local);else preview.textContent='Ссылка: '+new URL(url).hostname
  const remove=btn('Убрать вложение',clear);remove.type='button';preview.append(remove)
  }
  for(const [k,accept,icon] of [['image','image/jpeg,image/png,image/webp,image/gif','image'],['video','video/mp4,video/webm','video'],['audio','audio/*','headphones']]){
@@ -324,6 +363,7 @@ function attachments(form,msg){
  if(busy)throw Error('Сначала останови запись.')
  if(blob&&!link){
  if(!/^[\w-]+$/.test(cloud.value)||!preset.value.trim()){config.open=true;throw Error('Укажи настройки Cloudinary или добавь прямую ссылку.')}
+ if(!confirm('Файл будет доступен всем по ссылке в Cloudinary ('+cloud.value+'). Даже если пост не сохранится, файл может остаться там. Загрузить?'))throw Error('Загрузка отменена.')
  const data=new FormData();data.append('file',blob,blob.name||('voice.'+(blob.type.includes('mp4')?'m4a':'webm')));data.append('upload_preset',preset.value.trim())
  msg.textContent='Загружаю вложение…'
  const current=blob
@@ -334,6 +374,7 @@ function attachments(form,msg){
  link=url
  try{localStorage.cloud138=JSON.stringify([cloud.value,preset.value])}catch{}
  }
+ if(link&&!blob&&!confirm('Ссылка станет публичной. Не публикуй ссылки с личным доступом. Продолжить?'))throw Error('Публикация отменена.')
  const result=link?(text+'\n[138:'+kind+'] '+link).trim():text
  if(result.length>2000)throw Error('Сократи текст: вместе со ссылкой максимум 2000 символов.')
  return {text:result,clear}
@@ -346,7 +387,7 @@ function composer(box,path){
  area.style.cssText='width:100%;padding:12px;background:#101010;border-radius:12px'
  area.maxLength=path==='publicPosts'?2000:500
  area.placeholder=path==='publicPosts'?'Что нового?':'Твой комментарий'
- const submit=btn('Опубликовать',null)
+ const submit=btn(path==='publicPosts'?'Опубликовать':'Ответить',null)
  submit.className="primary";form.append(area)
  const prepare=path==='publicPosts'?attachments(form,msg):async text=>({text,clear:()=>{}})
  form.append(submit,msg);box.append(form)

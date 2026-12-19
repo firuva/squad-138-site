@@ -64,3 +64,20 @@ dialog:has(.profile138){width:min(560px,95vw);max-height:85dvh;overflow:auto}
 .feed138 small{width:100%;white-space:normal}
 .news138:not(:empty){padding:12px 0;color:#ffa27f;font-size:13px}
 #wall [hidden]{display:none}
+main[hidden]{display:none!important}
+#person138{min-width:0;overflow-wrap:anywhere}
+#person138>button{margin:8px 0 22px}
+#person138 .cover138{height:clamp(148px,19vw,230px);font-size:46px;padding-right:24px}
+#person138 .face138{width:100px;height:100px;margin:-52px 0 12px 20px;border-color:#101010}
+.profile138 strong,.profile138 small{display:block;white-space:normal;overflow-wrap:anywhere}
+#person138 strong{font-size:26px;line-height:1.2}
+#person138 small{margin:5px 0}
+#person138 .ptabs138{border-bottom:1px solid #303030;gap:clamp(14px,4vw,36px)}
+#person138 .ptabs138 button{font-size:14px;padding:12px 0}
+.jump138,.blank138{padding:18px;border:1px solid #2c2c2c;margin:12px 0;border-radius:16px;background:#191919}
+.jump138 p{margin:14px 0 0;white-space:pre-wrap;color:#eee}
+.blank138{text-align:center;color:#aaa}
+.thread138{padding:7px 12px;background:#262626;border-radius:18px;color:#aaa;font-size:13px}
+.thread138[aria-expanded=true]{color:var(--orange)}
+.replies138{margin-top:15px;padding-top:12px;border-top:1px solid #333}
+.replies138 .empty{padding:16px;color:#aaa;font-size:13px}
