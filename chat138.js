@@ -105,7 +105,7 @@ function draw(){
  if(unread(d))b.append(el('span','🟠'))
  return b
  }))
- if(!rows.length)entries.append(el('p','Пока нет диалогов. Найди участника по нику Discord.'))
+ if(!rows.length&&!notice.textContent)entries.append(el('p','Пока нет диалогов. Найди участника по нику Discord.'))
  if(failed)error()
 }
 function openRoom(d){
@@ -130,17 +130,37 @@ function listen(){
  if(last&&!document.hidden){localStorage.setItem(uid+d.id,last.toMillis());draw()}
  },error)
 }
+let searchId=0
 async function find(name){
- const x=s,{f,db,uid}=x
- const result=await f.getDocs(f.query(f.collection(db,'chatPeople'),f.where('name','==',name.trim().replace(/^@/,'').toLowerCase()),f.limit(2)))
- if(s!==x||!box.open||call)return
- if(result.size!==1){notice.textContent='Не удалось найти участника. Ему нужно войти на обновлённый сайт.';return}
- const peer=result.docs[0].id
+ const x=s,seq=++searchId,key=name.trim().replace(/^@/,'').trim().toLowerCase()
+ if(!/^[a-z0-9._]{2,32}$/.test(key)){notice.textContent='Введи точный @ник Discord, а не имя профиля.';return}
+ if(key==='kapi'){notice.textContent='Капи отвечает в обсуждениях по @kapi. Личного чата с ним пока нет.';return}
+ if(key===user.username?.toLowerCase()){notice.textContent='Это твой профиль';return}
+ notice.textContent='Ищу @'+key+'…'
+ const active=()=>s===x&&seq===searchId&&box.open&&!call
+ try{
+ await x.ready
+ if(!active())return
+ const {f,db,uid}=x
+ const response=await fetch(worker+'/notifications',{method:'POST',headers:{Authorization:'Bearer '+user.idToken,'Content-Type':'application/json'},body:JSON.stringify({action:'chatLookup',name:key}),redirect:'error',signal:AbortSignal.timeout(15000)})
+ if(!active())return
+ let peer,person
+ if(response.ok){
+ const data=await response.json();peer=data.peer;person=data.person
+ }else if(response.status===404){notice.textContent='@'+key+' не найден на сервере 138. Проверь точный ник Discord.';return}
+ else{
+ const result=await f.getDocs(f.query(f.collection(db,'chatPeople'),f.where('name','==',key),f.limit(2)))
+ if(result.size!==1){notice.textContent=response.status===429?'Слишком много запросов. Попробуй через минуту.':'Поиск по серверу Discord пока недоступен. Проверь настройки Worker.';return}
+ peer=result.docs[0].id;person=result.docs[0].data()
+ }
+ if(!active())return
+ if(!/^discord_\d{15,21}$/.test(peer)||person?.name?.toLowerCase()!==key)throw Error()
  if(peer===uid){notice.textContent='Это твой профиль';return}
  const members=[uid,peer].sort(),id=members.join('_'),ref=f.doc(db,'dialogs',id)
- x.people.set(peer,result.docs[0].data());q.value="";x.names.set(peer,result.docs[0].data().name)
+ x.people.set(peer,person);x.names.set(peer,person.name)
  await f.setDoc(ref,{members},{merge:true})
- if(s===x&&box.open&&!call)openRoom({peer,id,ref})
+ if(active()){notice.textContent=q.value='';openRoom({peer,id,ref})}
+ }catch{if(active())notice.textContent='Поиск временно недоступен. Попробуй ещё раз.'}
 }
 form.onsubmit=async e=>{
  e.preventDefault();let t=input.value.trim(),d=room
@@ -154,7 +174,7 @@ form.onsubmit=async e=>{
  }catch{if(room===d){error();if(!input.value)input.value=t}}finally{send.disabled=false}
 }
 btn.onclick=()=>{if(call)return;if(failed)s.retry=0;home()};back.onclick=home;close.onclick=()=>box.close()
-box.onclose=()=>{btn.removeAttribute("aria-current");q.value=notice.textContent="";finish();leave()}
+box.onclose=()=>{searchId++;btn.removeAttribute("aria-current");q.value=notice.textContent="";finish();leave()}
 function profile(){
  const card=document.querySelector('#person138 .profile138[data-mask-name]:not(.ghost138)')
  if(!s||!card||card.querySelector('.writeDM')||[user?.username,'kapi'].includes(card.dataset.maskName))return
@@ -236,6 +256,7 @@ function signals(){
  if(d)prepare(d,d.call)
 }
 function reset(){
+ s?.done?.()
  finish();s?.off?.();s=null;leave();box.close();btn.hidden=true;btn.classList.remove('unreadDM')
  document.querySelectorAll('.writeDM').forEach(b=>b.remove())
 }
@@ -245,8 +266,8 @@ async function sync(){
  if(s?.uid===uid&&(!failed||(s.token===user.idToken&&Date.now()<s.retry)))return
  reset();failed=false
  const x=s={uid,token:user.idToken,rooms:[],people:new Map(),names:new Map()},p=user.snapshot
- btn.hidden=false;profile()
- const fail=()=>{if(s===x){failed=true;x.retry=Date.now()+60000;finish('',false);leave();if(box.open)home()}}
+ x.ready=new Promise(resolve=>x.done=resolve);btn.hidden=false;profile()
+ const fail=()=>{x.done();if(s===x){failed=true;x.retry=Date.now()+60000;finish('',false);leave();if(box.open)home()}}
  try{
  const {service}=await firebase138(),f=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js')
  if(x!==s)return
@@ -254,7 +275,7 @@ async function sync(){
  const db=f.getFirestore(service.app);Object.assign(x,{f,db})
  await f.setDoc(f.doc(db,'chatPeople',uid),{name:p.username,nick:p.displayName,avatar:p.avatar})
  if(x!==s)return
- x.off=f.onSnapshot(f.query(f.collection(db,'dialogs'),f.where('members','array-contains',uid)),snap=>{
+ x.done();x.off=f.onSnapshot(f.query(f.collection(db,'dialogs'),f.where('members','array-contains',uid)),snap=>{
  if(x!==s)return
  x.rooms=snap.docs.map(r=>({...r.data(),id:r.id,ref:r.ref,peer:r.data().members.find(m=>m!==uid)}))
  for(let {peer} of x.rooms)if(!x.names.has(peer)){
