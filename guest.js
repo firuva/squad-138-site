@@ -1,0 +1,100 @@
+const root='https://firestore.googleapis.com/v1/projects/server-934a3/databases/(default)/documents/'
+const layout=document.querySelector('.layout')
+layout.style.display='block'
+layout.style.maxWidth='740px'
+layout.innerHTML=`<main style="padding:28px 0 80px;overflow-wrap:anywhere"><div class="row"><a href="./" aria-label="138"><svg viewBox="0 0 149 50" width="126" aria-label="138"><g fill="currentColor" transform="translate(10 1) skewX(-11)"><path d="M0 9 16 0H30V48H14V16L0 23Z"/><path d="M35 0H70L77 7V19L71 24 77 29V41L70 48H34V36H61V29H43V19H61V12H35Z"/><path fill-rule="evenodd" d="M88 0H116L123 7V19L117 24 123 29V41L116 48H88L81 41V29L87 24 81 19V7ZM96 11V19H108V11ZM96 29V37H108V29Z"/><path fill="#ff602c" d="M128 35H141V48H128Z"/></g></svg></a><small id="badge">Гость</small><a style="margin-left:auto" href="?demo">Демо сайта ↗</a></div><h1>Стена</h1><article><b>Добро пожаловать в 138</b><p>Читать можно без входа. Посты и комментарии только для участников нашего Discord.</p><div id="auth"></div></article><div id="wall" aria-live="polite"></div></main>`
+function btn(label,fn){
+ const el=document.createElement('button')
+ el.className='link';el.textContent=label;el.onclick=fn
+ return el
+}
+async function load(box,path,token=''){
+ const status=document.createElement('p')
+ status.textContent='Загрузка…';box.append(status)
+ const query=new URLSearchParams({pageSize:'20',orderBy:'createdAt desc'})
+ if(token)query.set('pageToken',token)
+ try{
+ const res=await fetch(root+path+'?'+query)
+ if(!res.ok)throw Error(String(res.status))
+ const data=await res.json()
+ const fragment=document.createDocumentFragment()
+ for(const post of data.documents||[]){
+ const f=post.fields, item=document.createElement('article')
+ const name=document.createElement('b'),info=document.createElement('small'),body=document.createElement('p')
+ name.textContent=f.displayName.stringValue
+ info.textContent=' @'+f.username.stringValue+' · '+new Date(f.createdAt.timestampValue).toLocaleString('ru')
+ body.textContent=f.text.stringValue;body.style.whiteSpace='pre-wrap'
+ if(f.avatar?.stringValue?.startsWith('https://cdn.discordapp.com/avatars/')){const img=document.createElement('img');img.className='ava';img.src=f.avatar.stringValue;item.append(img)}
+ item.append(name,info,body)
+ if(path==='publicPosts'){
+ const replies=document.createElement('div')
+ const button=btn('Комментарии',()=>{button.remove();if(user)composer(replies,path+'/'+encodeURIComponent(post.name.split('/').pop())+'/comments');load(replies,path+'/'+encodeURIComponent(post.name.split('/').pop())+'/comments')})
+ item.append(button,replies)
+ }
+ fragment.append(item)
+ }
+ if(data.nextPageToken){
+ const more=btn('Показать ещё',()=>{more.remove();load(box,path,data.nextPageToken)})
+ fragment.append(more)
+ }else if(!token&&!data.documents?.length)fragment.append(path==='publicPosts'?'Публикаций пока нет.':'Комментариев пока нет.')
+ status.replaceWith(fragment)
+ }catch(e){
+ status.textContent=e.message==='403'?'Гостевой доступ к ленте пока закрыт.':'Не удалось загрузить записи.'
+ const retry=btn('Повторить',()=>{status.remove();load(box,path,token)})
+ status.append(retry)
+ }
+}
+const auth=document.querySelector('#auth'), wall=document.querySelector('#wall')
+const worker='https://squad138-auth.sk2963sksk.workers.dev'
+let user=null,popup=null
+function render(){
+ auth.replaceChildren()
+ document.querySelector('#badge').textContent=user?'@'+user.username:'Гость'
+ if(user){
+ auth.append(btn('Выйти',()=>{user=null;location.reload()}))
+ composer(auth,'publicPosts')
+ }else auth.append(btn('Войти через Discord',()=>{
+ popup=window.open(worker+'/login','_blank','popup,width=520,height=730')
+ if(!popup)auth.append('Разреши всплывающие окна для входа.')
+ }))
+ wall.replaceChildren();load(wall,'publicPosts')
+}
+window.addEventListener('message',async e=>{
+ if(!popup||e.source!==popup||e.origin!==worker||typeof e.data?.squad138!=='string')return
+ popup=null
+ try{
+ const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=AIzaSyBn03wqvx5SC1OnT2THhjDwLWlkJgpaDk8',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:e.data.squad138,returnSecureToken:true})})
+ if(!r.ok)throw Error()
+ const {idToken}=await r.json()
+ const raw=idToken.split('.')[1].replaceAll('-','+').replaceAll('_','/')
+ const claims=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(raw),c=>c.charCodeAt(0))))
+ user={...claims,idToken};render()
+ }catch{auth.append('Не удалось войти в Firebase. Повтори вход.')}
+})
+function composer(box,path){
+ const form=document.createElement('form'),area=document.createElement('textarea'),msg=document.createElement('small')
+ form.style.cssText='display:grid;margin-top:14px;grid-template-columns:minmax(0,1fr)'
+ area.style.cssText='width:100%;padding:12px;background:#101010;border-radius:12px'
+ area.maxLength=path==='publicPosts'?2000:500
+ area.placeholder=path==='publicPosts'?'Что нового?':'Твой комментарий'
+ const submit=btn('Опубликовать',null)
+ form.append(area,submit,msg);box.append(form)
+ form.onsubmit=async ev=>{
+ ev.preventDefault()
+ if(!area.value.trim()||submit.disabled)return
+ if(!user||Date.now()>=user.memberUntil){msg.textContent='Войди заново для проверки членства. Скопируй текст перед выходом.';return}
+ submit.disabled=true
+ try{
+ const fields={text:{stringValue:area.value.trim()}}
+ for(const k of ['username','displayName','avatar'])fields[k]={stringValue:user[k]}
+ const name=root.split('/v1/')[1]+path+'/'+crypto.randomUUID()
+ const res=await fetch(root.slice(0,-1)+':commit',{method:'POST',headers:{Authorization:'Bearer '+user.idToken,'Content-Type':'application/json'},body:JSON.stringify({writes:[{update:{name,fields},currentDocument:{exists:false},updateTransforms:[{fieldPath:'createdAt',setToServerValue:'REQUEST_TIME'}]}]})})
+ if(!res.ok)throw Error(String(res.status))
+ area.value=''
+ if(box===auth){wall.replaceChildren();load(wall,path)}
+ else{box.replaceChildren();composer(box,path);load(box,path)}
+ }catch(e){msg.textContent=e.message==='403'?'Публикация ограничена. Проверь членство или обратись к администратору.':'Не удалось опубликовать. Проверь соединение.'}
+ finally{submit.disabled=false}
+ }
+}
+render()
