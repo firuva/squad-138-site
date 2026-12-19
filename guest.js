@@ -245,11 +245,19 @@ function doc138(d){
  }
  return {name:root.split('/v1/')[1]+d.ref.path,fields}
 }
+let liveExpiry138
+function signed138(){return !!user&&Math.min(user.exp*1000,user.memberUntil)>Date.now()}
+function stopLive138(){for(const box of watchers138.keys())unwatch138(box)}
+function resetLive138(){
+ clearTimeout(liveExpiry138)
+ stopLive138()
+ if(signed138())liveExpiry138=setTimeout(stopLive138,Math.min(user.exp*1000,user.memberUntil)-Date.now())
+}
 async function watch138(box,path){
  unwatch138(box);prune138()
- if(!box.isConnected||box.hidden)return
+ if(!signed138()||!box.isConnected||box.hidden)return
  const state={};watchers138.set(box,state)
- const active=()=>watchers138.get(box)===state&&box.isConnected&&!box.hidden
+ const active=()=>signed138()&&watchers138.get(box)===state&&box.isConnected&&!box.hidden
  try{
  const {fs,db}=await db138()
  if(!active())return
@@ -536,7 +544,7 @@ setInterval(ping138,60000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ping138()})
 
 function render(){
- ping138()
+ resetLive138();ping138()
  profiles138.clear();updateSelf138()
  layout.classList.toggle('guestMode138',!user)
  by('write').innerHTML=user?'<i class="icon-plus"></i>Новый пост':'Войти через Discord'
