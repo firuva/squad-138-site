@@ -97,3 +97,23 @@ button.heart138[aria-pressed=true]{color:#ff724b;background:#43261f}
 #join138 a{display:inline-block;background:#ff602c;color:#140d09;padding:12px 16px;font-size:14px;line-height:1.35;font-weight:750;border-radius:12px;text-decoration:none}
 #join138 a:hover,#join138 a:focus-visible{background:#ff865c}
 #welcome #join138 p{margin-top:10px;color:white;font-size:13px;text-shadow:0 1px 4px #000}
+#wall .actions138,dialog .actions138{display:flex;align-items:center;gap:10px;clear:both;margin-top:16px}
+#wall .actions138 button{display:inline-flex;align-items:center;justify-content:center;gap:7px;margin:0;padding:0 14px;height:38px;width:auto;min-width:64px;border-radius:22px}
+.own138{float:right;position:relative;margin-left:6px}
+.own138 summary{cursor:pointer;list-style:none;letter-spacing:2px;color:#ccc;padding:6px 9px;background:#282828;border-radius:15px}
+.own138 summary::-webkit-details-marker{display:none}
+.own138 div{position:absolute;right:0;top:38px;z-index:5;background:#212123;border:1px solid #444;border-radius:14px;padding:6px;box-shadow:0 8px 32px #0009}
+#wall .own138 button{display:block;margin:0;padding:10px 18px;color:white;width:100%;text-align:left}
+#wall .own138 button:last-child{color:#ff835e}
+.own138 button:hover{background:#ffffff12}
+dialog textarea{width:100%;min-height:140px;background:#111;color:white;padding:12px;border-radius:12px}
+dialog .actions138{justify-content:flex-end}
+dialog small{display:block;color:#ff9568}
+body{background:radial-gradient(ellipse at 65% -20%,#19304080,transparent 60%),#0c1015;background-attachment:fixed}
+#welcome{padding-top:38px;border-color:#674637}
+#welcome h2{color:#fff4df}
+#welcome:after,.cover138:after{content:"";pointer-events:none;position:absolute;inset:0;background:radial-gradient(circle at 74% 30%,#fffc 1px,transparent 2px) 0 0/71px 57px,radial-gradient(circle at 80% 70%,#fff9 1px,transparent 1.6px) 0 0/47px 83px;mask-image:linear-gradient(90deg,transparent 25%,black)}
+.cover138{position:relative;overflow:hidden}
+.logo{position:relative}
+.logo:after{content:"❄";font-size:21px;color:#c6ecff;position:absolute;top:-4px;left:113px;transform:rotate(14deg)}
+#welcome:before,.cover138:before{content:"";position:absolute;inset:0 0 auto;height:38px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22196%22%20height%3D%2238%22%3E%3Cpath%20d%3D%22M0%201Q98%2038%20196%201%22%20fill%3D%22none%22%20stroke%3D%22%23151710%22%20stroke-width%3D%222%22/%3E%3Ccircle%20cx%3D%2214%22%20cy%3D%2210%22%20r%3D%229%22%20fill%3D%22%23ff7847%22%20opacity%3D%22.14%22/%3E%3Cellipse%20cx%3D%2214%22%20cy%3D%2210%22%20rx%3D%223.1%22%20ry%3D%224.8%22%20fill%3D%22%23ff7847%22/%3E%3Ccircle%20cx%3D%2242%22%20cy%3D%2217%22%20r%3D%229%22%20fill%3D%22%23ffe496%22%20opacity%3D%22.14%22/%3E%3Cellipse%20cx%3D%2242%22%20cy%3D%2217%22%20rx%3D%223.1%22%20ry%3D%224.8%22%20fill%3D%22%23ffe496%22/%3E%3Ccircle%20cx%3D%2270%22%20cy%3D%2222%22%20r%3D%229%22%20fill%3D%22%2383d7cf%22%20opacity%3D%22.14%22/%3E%3Cellipse%20cx%3D%2270%22%20cy%3D%2222%22%20rx%3D%223.1%22%20ry%3D%224.8%22%20fill%3D%22%2383d7cf%22/%3E%3Ccircle%20cx%3D%2298%22%20cy%3D%2224%22%20r%3D%229%22%20fill%3D%22%23ffbf58%22%20opacity%3D%22.14%22/%3E%3Cellipse%20cx%3D%2298%22%20cy%3D%2224%22%20rx%3D%223.1%22%20ry%3D%224.8%22%20fill%3D%22%23ffbf58%22/%3E%3Ccircle%20cx%3D%22126%22%20cy%3D%2222%22%20r%3D%229%22%20fill%3D%22%23ff785b%22%20opacity%3D%22.14%22/%3E%3Cellipse%20cx%3D%22126%22%20cy%3D%2222%22%20rx%3D%223.1%22%20ry%3D%224.8%22%20fill%3D%22%23ff785b%22/%3E%3Ccircle%20cx%3D%22154%22%20cy%3D%2217%22%20r%3D%229%22%20fill%3D%22%23ffeca7%22%20opacity%3D%22.14%22/%3E%3Cellipse%20cx%3D%22154%22%20cy%3D%2217%22%20rx%3D%223.1%22%20ry%3D%224.8%22%20fill%3D%22%23ffeca7%22/%3E%3Ccircle%20cx%3D%22182%22%20cy%3D%2210%22%20r%3D%229%22%20fill%3D%22%238ce3d2%22%20opacity%3D%22.14%22/%3E%3Cellipse%20cx%3D%22182%22%20cy%3D%2210%22%20rx%3D%223.1%22%20ry%3D%224.8%22%20fill%3D%22%238ce3d2%22/%3E%3C/svg%3E") repeat-x center top}

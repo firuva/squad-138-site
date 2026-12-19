@@ -8,7 +8,7 @@ layout.innerHTML=`<header><a class="logo" href="./" aria-label="138"><svg viewBo
 <button class="primary new" id="write"><i class="icon-plus"></i>Новый пост</button>
 <footer><div class="row"><i class="icon-gamepad-2"></i><small id="badge">Гость</small></div></footer></header>
 <main><div class="walltitle"><h1>Стена</h1><button id="reload">Обновить</button></div>
-<section id="welcome"><small>DISCORD / 138</small><h2>Свои на связи</h2><p>Заходи в голосовой, собирай пати<br>и делись моментами со сквадом.</p><div id="join138" hidden><a href="https://discord.gg/nDbmAqg73c" target="_blank" rel="noopener noreferrer">Присоединиться в Discord ↗</a><p>После вступления вернись сюда и войди на сайт.</p></div></section>
+<section id="welcome"><small>DISCORD / 138</small><h2>С Новым годом!</h2><p>Собирай пати, заходи в голосовой.<br>Встречаем 2027 вместе!</p><div id="join138" hidden><a href="https://discord.gg/nDbmAqg73c" target="_blank" rel="noopener noreferrer">Присоединиться в Discord ↗</a><p>После вступления вернись сюда и войди на сайт.</p></div></section>
 <section id="auth"></section><div class="walltitle"><b>Публикации</b><small>Сначала новые</small></div><div id="wall" aria-live="polite"></div></main>
 <aside><h2>Мой профиль</h2><section id="identity"></section><h2>О скваде</h2><section class="aboutcard"><b>138 / Discord</b><p>Здесь собираемся поиграть, послушать музыку и просто поболтать.</p><small>Стену видят все. Писать могут участники сервера 138.</small></section></aside>`
 const by=id=>document.getElementById(id)
@@ -111,6 +111,61 @@ function btn(label,fn){
  el.className='link';el.textContent=label;el.onclick=fn
  return el
 }
+function postMenu(post,item,info,body){
+ const f=post.fields
+ if(f.editedAt)info.append(' · ✎ изменено')
+ const legacy=f.avatar?.stringValue?.match(/^https:\/\/cdn\.discordapp\.com\/avatars\/(\d+)\//)
+ if(!user||user.sub!==(f.authorId?.stringValue||(legacy?'discord_'+legacy[1]:'')))return
+ const menu=document.createElement('details')
+ menu.className='own138'
+ menu.innerHTML='<summary aria-label="Действия с постом">•••</summary><div></div>'
+ const box=menu.lastChild
+ item.prepend(menu)
+ box.append(btn('Изменить',()=>manage(false)),btn('Удалить',()=>manage(true)))
+ function manage(remove){
+ menu.open=false
+ const area=document.createElement('textarea'),error=document.createElement('small')
+ const original=f.text.stringValue
+ const tail=original.match(/(?:^|\n)\[138:(?:video|image|voice|audio)\] https:\/\/\S+$/)?.[0]||''
+ area.value=original.slice(0,original.length-tail.length)
+ area.maxLength=2000-tail.length
+ area.placeholder='Текст публикации'
+ const save=btn(remove?'Удалить':'Сохранить',async()=>{
+ const text=area.value.trim()+(tail&&area.value.trim()?'\n':'')+tail.trimStart()
+ if(!remove&&(!text||text.length>2000)){error.textContent='Нужен текст или вложение, до 2000 символов.';return}
+ if(!remove&&text===original)return dialog.close()
+ save.disabled=true
+ try{
+ const currentDocument={updateTime:post.updateTime}
+ const write=remove?{delete:post.name,currentDocument}:{currentDocument,update:{name:post.name,fields:{text:{stringValue:text}}},updateMask:{fieldPaths:['text']},updateTransforms:[{fieldPath:'editedAt',setToServerValue:'REQUEST_TIME'}]}
+ const r=await fetch(root.slice(0,-1)+':commit',{method:'POST',headers:headers138(),body:JSON.stringify({writes:[write]})})
+ if(!r.ok){error.textContent=[400,409,412].includes(r.status)?'Пост изменился. Обнови стену и попробуй снова.':'Не удалось сохранить. Проверь вход и права.';return}
+ const result=(await r.json()).writeResults[0]
+ if(remove){item.remove();pages.clear();if(!wall.querySelector('article'))by('reload').click()}
+ else{
+ post.updateTime=result.updateTime;f.text.stringValue=text
+ if(!f.editedAt)info.append(' · ✎ изменено')
+ f.editedAt={timestampValue:result.updateTime}
+ body.textContent=text;readAttachment(body)
+ }
+ dialog.close()
+ }catch{error.textContent='Не удалось сохранить. Проверь соединение.'}
+ finally{save.disabled=false}
+ })
+ save.className='primary'
+ const title=document.createElement('h2')
+ title.textContent=remove?'Удалить пост со стены?':'Изменить пост'
+ dialog.replaceChildren(title)
+ if(!remove)dialog.append(area)
+ else dialog.append('Пост и обсуждение исчезнут со стены. Отменить это нельзя.')
+ const actions=document.createElement('div');actions.className='actions138'
+ actions.append(btn('Отмена',()=>dialog.close()),save)
+ dialog.append(error,actions);dialog.showModal()
+ if(!remove)area.focus()
+ }
+}
+document.addEventListener('click',e=>document.querySelectorAll('.own138[open]').forEach(el=>{if(!el.contains(e.target))el.open=false}))
+
 async function load(box,path,token=''){
  const status=document.createElement('p')
  status.textContent='Загрузка…';box.append(status)
@@ -150,7 +205,9 @@ async function load(box,path,token=''){
  replies.className='replies138'
  body.onclick=e=>{if(e.target===body)button.click()}
  body.style.cursor='pointer'
- item.append(heart(post),button,replies)
+ const actions=document.createElement('div');actions.className='actions138'
+ actions.append(heart(post),button);item.append(actions,replies)
+ postMenu(post,item,info,body)
  }
  fragment.append(item)
  }
@@ -161,7 +218,7 @@ async function load(box,path,token=''){
  status.replaceWith(fragment);applyFeed();if(box===wall&&location.hash==='#profile'&&page138.hidden)openPanel(true)
  if(path!=='publicPosts'){
  const count=box.querySelectorAll(':scope > article').length
- box.previousElementSibling.querySelector('span').textContent=count+(data.nextPageToken?'+':'')
+ box.previousElementSibling.querySelector('.thread138 span').textContent=count+(data.nextPageToken?'+':'')
  }
  }catch(e){
  status.textContent=e.message==='429'?'Лимит запросов исчерпан. Попробуй позже.':e.message==='403'?'Гостевой доступ к ленте пока закрыт.':'Не удалось загрузить записи.'
@@ -465,6 +522,7 @@ function composer(box,path){
  if(!payload.text){msg.textContent='Добавь текст или вложение.';return}
  if(!form.isConnected||!user)return
  const fields={text:{stringValue:payload.text}}
+ if(path==='publicPosts')fields.authorId={stringValue:user.sub}
  for(const k of ['username','displayName','avatar'])fields[k]={stringValue:user[k]}
  const name=root.split('/v1/')[1]+path+'/'+crypto.randomUUID()
  const res=await fetch(root.slice(0,-1)+':commit',{method:'POST',headers:{Authorization:'Bearer '+user.idToken,'Content-Type':'application/json'},body:JSON.stringify({writes:[{update:{name,fields},currentDocument:{exists:false},updateTransforms:[{fieldPath:'createdAt',setToServerValue:'REQUEST_TIME'}]}]})})
@@ -520,6 +578,7 @@ function heart(post){
  if(!r.ok)throw Error()
  const [a,c]=(await r.json()).writeResults
  if(user===u)likes={fields,updateTime:c.updateTime}
+ post.updateTime=a.updateTime
  const n=Number(a.transformResults[0].integerValue)
  counts.set(id,n)
  for(const page of pages.values())for(const doc of page.documents||[])if(doc.name===post.name)doc.fields.likes={integerValue:String(n)}
