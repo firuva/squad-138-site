@@ -12,20 +12,50 @@ layout.innerHTML=`<header><a class="logo" href="./" aria-label="138"><svg viewBo
 <aside><h2>Мой профиль</h2><section id="identity"></section><h2>О скваде</h2><section class="aboutcard"><b>138 / Discord</b><p>Здесь собираемся поиграть, послушать музыку и просто поболтать.</p><small>Стену видят все. Писать могут участники сервера 138.</small></section><a href="?demo">Демо сайта ↗</a></aside>`
 const by=id=>document.getElementById(id)
 const dialog=document.querySelector('dialog')
-function showProfile(target){
+function showProfile(target,person=user){
  target.replaceChildren()
- const row=document.createElement('div');row.className='row'
- if(user?.avatar?.startsWith('https://cdn.discordapp.com/avatars/')){
- const img=document.createElement('img');img.className='ava';img.src=user.avatar;row.append(img)
- }else row.innerHTML='<i class="icon-user-round"></i>'
- const title=document.createElement('b');title.textContent=user?user.displayName:'Гость';row.append(title)
- const note=document.createElement('small');note.textContent=user?'@'+user.username:'Войди через Discord, чтобы писать на стене.'
- target.append(row,note)
+ const card=document.createElement('div');card.className='profile138'
+ const cover=document.createElement('div');cover.className='cover138';cover.textContent='138.'
+ const avatar=document.createElement('div');avatar.className='face138'
+ if(person?.avatar?.startsWith('https://cdn.discordapp.com/avatars/')){
+ const img=document.createElement('img');img.src=person.avatar;img.alt='';avatar.append(img)
+ }else avatar.textContent=person?.displayName?.slice(0,1)||'◉'
+ const title=document.createElement('strong');title.textContent=person?.displayName||'Гость'
+ const note=document.createElement('small');note.textContent=person?'@'+person.username:'Войди через Discord, чтобы писать на стене.'
+ card.append(cover,avatar,title,note)
+ if(person){
+ const label=document.createElement('div');label.className='tag138';label.textContent='138  /  DISCORD';card.append(label);followControl(card,person.username)
+ const mine=[...document.querySelectorAll('#wall > article')].filter(n=>n.dataset.author===person.username)
+ if(target===by('identity'))card.append(btn('Открыть профиль ↗',()=>openPanel(true)))
+ else{
+ const replies=[...document.querySelectorAll('#wall article article')].filter(n=>n.dataset.author===person.username)
+ const media=mine.filter(n=>n.dataset.media)
+ const tabs=document.createElement('div'),list=document.createElement('div'),hint=document.createElement('small')
+ hint.textContent='По загруженным публикациям и комментариям'
+ tabs.className='ptabs138'
+ function choose(button,posts){
+ for(const el of tabs.children)el.classList.toggle('selected',el===button)
+ list.replaceChildren()
+ for(const post of posts){
+ const jump=btn('',()=>{dialog.close();post.scrollIntoView({block:'center',behavior:'smooth'})})
+ const caption=document.createElement('small');caption.textContent=post.querySelector('small').textContent
+ jump.append(caption,(post.querySelector('p').textContent.slice(0,110)||post.dataset.media||'Вложение'))
+ jump.className='jump138';list.append(jump)
+ }
+ if(!posts.length)list.textContent='Пока пусто'
+ }
+ for(const [label,posts] of [['Посты',mine],['Ответы',replies],['Медиа',media]]){
+ const tab=btn(label+' '+posts.length,()=>choose(tab,posts));tabs.append(tab)
+ }
+ card.append(hint,tabs,list);tabs.firstChild.click()
+ }
+ }
+ target.append(card)
 }
-function openPanel(profile){
+function openPanel(profile,person=user){
  dialog.replaceChildren(btn('Закрыть',()=>dialog.close()))
  const panel=document.createElement('section')
- if(profile)showProfile(panel);else panel.append(document.querySelector('.aboutcard').cloneNode(true))
+ if(profile)showProfile(panel,person);else panel.append(document.querySelector('.aboutcard').cloneNode(true))
  dialog.append(panel);dialog.showModal()
 }
 by('about').onclick=()=>openPanel(false)
@@ -41,7 +71,7 @@ function btn(label,fn){
 async function load(box,path,token=''){
  const status=document.createElement('p')
  status.textContent='Загрузка…';box.append(status)
- const query=new URLSearchParams({pageSize:'20',orderBy:'createdAt desc'})
+ const query=new URLSearchParams({pageSize:'10',orderBy:'createdAt desc'})
  if(token)query.set('pageToken',token)
  try{
  const res=await fetch(root+path+'?'+query.toString().replaceAll('+','%20'))
@@ -55,7 +85,10 @@ async function load(box,path,token=''){
  info.textContent=' @'+f.username.stringValue+' · '+new Date(f.createdAt.timestampValue).toLocaleString('ru')
  body.textContent=f.text.stringValue;body.style.whiteSpace='pre-wrap'
  if(f.avatar?.stringValue?.startsWith('https://cdn.discordapp.com/avatars/')){const img=document.createElement('img');img.className='ava';img.src=f.avatar.stringValue;item.append(img)}
- item.append(name,info,body)
+ item.dataset.author=f.username.stringValue
+ const author=btn(name.textContent,()=>openPanel(true,{username:f.username.stringValue,displayName:f.displayName.stringValue,avatar:f.avatar?.stringValue}))
+ author.className='author138';followControl(item,f.username.stringValue);item.append(author,info,body)
+ if(path==='publicPosts')readAttachment(body)
  if(path==='publicPosts'){
  const replies=document.createElement('div')
  const button=btn('Комментарии',()=>{button.remove();if(user)composer(replies,path+'/'+encodeURIComponent(post.name.split('/').pop())+'/comments');load(replies,path+'/'+encodeURIComponent(post.name.split('/').pop())+'/comments')})
@@ -67,9 +100,9 @@ async function load(box,path,token=''){
  const more=btn('Показать ещё',()=>{more.remove();load(box,path,data.nextPageToken)})
  fragment.append(more)
  }else if(!token&&!data.documents?.length){const empty=document.createElement('div');empty.className='empty';empty.innerHTML=path==='publicPosts'?'<i class="icon-message-circle"></i><br>Публикаций пока нет.':'Комментариев пока нет.';fragment.append(empty)}
- status.replaceWith(fragment)
+ status.replaceWith(fragment);applyFeed()
  }catch(e){
- status.textContent=e.message==='403'?'Гостевой доступ к ленте пока закрыт.':'Не удалось загрузить записи.'
+ status.textContent=e.message==='429'?'Лимит запросов исчерпан. Попробуй позже.':e.message==='403'?'Гостевой доступ к ленте пока закрыт.':'Не удалось загрузить записи.'
  const retry=btn('Повторить',()=>{status.remove();load(box,path,token)})
  status.append(retry)
  }
@@ -94,7 +127,103 @@ try{
  const cached=sessionStorage.getItem(sessionKey)
  if(cached)user=decodeSession(cached)
 }catch{clearSession()}
+const feedbar=document.createElement('div'),notice=document.createElement('div')
+feedbar.className='feed138';notice.className='news138';notice.setAttribute('aria-live','polite')
+wall.before(feedbar,notice)
+let following=new Set(),filtered=false,ready=false,writing=false,account='',since='',checking=false
+function followKey(){return '138:following:'+account}
+function followDoc(){return root+'privateFollows/'+encodeURIComponent(account)}
+function headers138(){return {'Content-Type':'application/json',Authorization:'Bearer '+user.idToken}}
+function applyFeed(){
+ for(const item of wall.querySelectorAll(':scope > article'))item.hidden=filtered&&!following.has(item.dataset.author)
+ for(const button of document.querySelectorAll('[data-follow]')){
+ const active=following.has(button.dataset.follow)
+ button.disabled=!ready||writing
+ button.textContent=active?'Отписаться':'Подписаться'
+ }
+ feedbar.replaceChildren()
+ if(!user)return
+ const all=btn('Все',()=>{filtered=false;applyFeed()})
+ const sub=btn('Подписки · '+following.size,()=>{filtered=true;applyFeed()})
+ ;(filtered?sub:all).classList.add('chosen')
+ feedbar.append(all,sub)
+ if(filtered&&!wall.querySelector(':scope > article:not([hidden])')){
+ const tip=document.createElement('small')
+ tip.textContent=following.size?'В загруженной части стены нет постов из подписок.':'Нажми «Подписаться» рядом с именем автора.'
+ feedbar.append(tip)
+ }
+}
+function followControl(box,name){
+ if(!user||!name||name===user.username)return
+ const b=btn('Подписаться',async()=>{
+ if(!ready||writing||!user)return
+ const owner=account
+ if(following.size>=100&&!following.has(name)){notice.textContent='Можно выбрать до 100 подписок.';return}
+ writing=true
+ const next=new Set(following)
+ if(next.has(name))next.delete(name);else next.add(name)
+ applyFeed()
+ try{
+ const res=await fetch(followDoc(),{method:'PATCH',headers:headers138(),body:JSON.stringify({fields:{names:{arrayValue:{values:[...next].map(stringValue=>({stringValue}))}}}})})
+ if(owner!==account)return
+ if(!res.ok)throw Error()
+ following=next
+ notice.textContent=next.has(name)?'Подписка на @'+name+' оформлена.':'Подписка на @'+name+' отменена.'
+ if(!since)since=new Date().toISOString()
+ try{localStorage.setItem(followKey(),since)}catch{}
+ }catch{notice.textContent='Не удалось сохранить подписку. Проверь вход и правила Firestore.'}
+ finally{writing=false;applyFeed()}
+ })
+ b.dataset.follow=name;b.className='follow138';b.disabled=!ready||writing
+ if(following.has(name))b.textContent='Отписаться'
+ box.append(b)
+}
+async function restoreFollows(){
+ following=new Set();filtered=false;ready=false;account=user?.sub||'';notice.replaceChildren();since=''
+ applyFeed()
+ if(!account)return
+ const owner=account
+ try{
+ const res=await fetch(followDoc(),{headers:headers138()})
+ if(res.status!==404&&!res.ok)throw Error()
+ const data=res.ok?await res.json():{}
+ if(owner!==account)return
+ following=new Set((data.fields?.names?.arrayValue?.values||[]).map(v=>v.stringValue).filter(n=>n&&n!==user.username))
+ ready=true
+ try{since=localStorage.getItem(followKey())||''}catch{}
+ if(!since)since=new Date().toISOString()
+ applyFeed()
+ if(following.size)checkNews()
+ }catch{if(owner===account)notice.textContent='Подписки пока недоступны. Проверь вход или обнови страницу.'}
+}
+async function checkNews(){
+ if(!ready||!following.size||document.hidden||checking||!since)return
+ checking=true
+ const owner=account
+ try{
+ const res=await fetch(root.slice(0,-1)+':runQuery',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({structuredQuery:{from:[{collectionId:'publicPosts'}],select:{fields:[{fieldPath:'username'},{fieldPath:'createdAt'}]},where:{fieldFilter:{field:{fieldPath:'createdAt'},op:'GREATER_THAN',value:{timestampValue:since}}},orderBy:[{field:{fieldPath:'createdAt'},direction:'ASCENDING'}],limit:30}})})
+ if(!res.ok)return
+ const rows=await res.json()
+ if(owner!==account)return
+ const authors=new Set()
+ for(const row of rows){
+ if(!row.document)continue
+ const f=row.document.fields
+ since=f.createdAt.timestampValue
+ if(following.has(f.username.stringValue))authors.add('@'+f.username.stringValue)
+ }
+ if(authors.size){
+ const news=btn('Новые посты: '+[...authors].join(', ')+' · Обновить',()=>{notice.replaceChildren();filtered=true;by('reload').click()})
+ notice.replaceChildren(news)
+ }
+ localStorage.setItem(followKey(),since)
+ }catch{}finally{checking=false}
+}
+setInterval(checkNews,180000)
+
 function render(){
+ restoreFollows()
+ cancelMedia()
  auth.replaceChildren()
  showProfile(by('identity'))
  if(user){const who=document.createElement('span');who.className='who';who.textContent=user.displayName;auth.append(who)}
@@ -121,6 +250,96 @@ window.addEventListener('message',async e=>{
  render()
  }catch{auth.append('Не удалось войти в Firebase. Повтори вход.')}
 })
+const mediaTypes={image:'Фото',video:'Видео',audio:'Аудио',voice:'Голосовое'}
+function safeLink(value){
+ try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&u.href.length<1500?u.href:''}catch{return ''}
+}
+function attachView(box,kind,url){
+ const el=document.createElement(kind==='image'?'img':kind==='video'?'video':'audio')
+ el.className='attachment';el.controls=true;el.preload='none';el.referrerPolicy='no-referrer';el.alt=mediaTypes[kind]
+ el.onerror=()=>{el.replaceWith('Не удалось открыть вложение. Проверь ссылку или формат.')}
+ el.src=url;box.append(el)
+}
+function readAttachment(body){
+ const m=body.textContent.match(/(?:^|\n)\[138:(image|video|audio|voice)\] (https:\/\/\S+)$/)
+ if(!m||!safeLink(m[2]))return
+ body.parentElement.dataset.media=mediaTypes[m[1]];body.textContent=body.textContent.slice(0,m.index)
+ const play=btn(mediaTypes[m[1]]+' · '+new URL(m[2]).hostname+' ↗',()=>{play.remove();attachView(body,m[1],m[2])})
+ play.type='button';body.append(play)
+}
+let cancelMedia=()=>{}
+function attachments(form,msg){
+ const bar=document.createElement('div'),preview=document.createElement('div'),file=document.createElement('input')
+ bar.className='tools138';file.type='file';file.hidden=true
+ let kind='',blob=null,link='',local='',rec=null,stream=null,timer,busy=false,dead=false
+ function tool(label,icon,fn){
+ const b=btn(label,fn);b.type='button';b.prepend(Object.assign(document.createElement('i'),{className:'icon-'+icon}));bar.append(b);return b
+ }
+ function clear(){
+ if(local)URL.revokeObjectURL(local)
+ local='';blob=null;link='';file.value='';preview.replaceChildren();msg.textContent=''
+ }
+ function show(type,data,url=''){
+ clear();kind=type;blob=data;link=url
+ if(data)local=URL.createObjectURL(data)
+ attachView(preview,type,local||url)
+ const remove=btn('Убрать вложение',clear);remove.type='button';preview.append(remove)
+ }
+ for(const [k,accept,icon] of [['image','image/jpeg,image/png,image/webp,image/gif','image'],['video','video/mp4,video/webm','video'],['audio','audio/*','headphones']]){
+ tool(mediaTypes[k],icon,()=>{file.accept=accept;file.onchange=()=>{
+ const f=file.files[0];if(!f)return
+ if(!f.type.startsWith(k+'/')||f.size>25*1024**2){msg.textContent='Проверь формат. Максимум 25 МБ.';return}
+ show(k,f)
+ };file.click()})
+ }
+ function stop(){clearTimeout(timer);if(rec?.state==='recording')rec.stop();stream?.getTracks().forEach(t=>t.stop())}
+ const mic=tool('Голосовое','mic',async()=>{
+ if(rec?.state==='recording'){stop();return}
+ if(busy)return
+ busy=true
+ try{
+ if(!window.MediaRecorder)throw Error()
+ stream=await navigator.mediaDevices.getUserMedia({audio:true})
+ if(dead){stop();return}
+ const chunks=[];rec=new MediaRecorder(stream)
+ rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
+ rec.onstop=()=>{busy=false;mic.textContent='🎙 Голосовое';if(!dead&&chunks.length)show('voice',new Blob(chunks,{type:rec.mimeType}))}
+ rec.start();mic.textContent='■ Стоп · до 2 мин';timer=setTimeout(stop,120000)
+ }catch{stop();busy=false;msg.textContent='Проверь доступ к микрофону и поддержку записи.'}
+ })
+ cancelMedia=()=>{dead=true;stop();clear()}
+ tool('Ссылка','link',()=>{
+ const url=safeLink(prompt('Прямая HTTPS-ссылка на фото, видео или аудио'))
+ if(!url){msg.textContent='Нужна прямая ссылка HTTPS.';return}
+ const type=/\.(mp4|webm|mov)$/i.test(new URL(url).pathname)?'video':/\.(mp3|m4a|wav|ogg|opus|aac)$/i.test(new URL(url).pathname)?'audio':'image'
+ show(type,null,url)
+ })
+ const config=document.createElement('details')
+ config.className='media-tools'
+ config.innerHTML='<summary>Загрузка файлов · Cloudinary</summary><small>Для файлов и записи голоса нужен Cloudinary. При публикации файл станет общедоступным. Для прямых ссылок настройка не нужна.</small><input aria-label="Cloud name" placeholder="Cloud name"><input aria-label="Unsigned preset" placeholder="Unsigned upload preset">'
+ const [cloud,preset]=config.querySelectorAll('input')
+ try{[cloud.value,preset.value]=JSON.parse(localStorage.cloud138||'["",""]')}catch{}
+ form.append(bar,file,preview,config)
+ return async text=>{
+ if(busy)throw Error('Сначала останови запись.')
+ if(blob&&!link){
+ if(!/^[\w-]+$/.test(cloud.value)||!preset.value.trim()){config.open=true;throw Error('Укажи настройки Cloudinary или добавь прямую ссылку.')}
+ const data=new FormData();data.append('file',blob,blob.name||('voice.'+(blob.type.includes('mp4')?'m4a':'webm')));data.append('upload_preset',preset.value.trim())
+ msg.textContent='Загружаю вложение…'
+ const current=blob
+ const res=await fetch('https://api.cloudinary.com/v1_1/'+cloud.value+'/'+(kind==='image'?'image':'video')+'/upload',{method:'POST',body:data})
+ if(!res.ok)throw Error('Cloudinary отклонил файл. Проверь размер и preset.')
+ const url=safeLink((await res.json()).secure_url)
+ if(!url||current!==blob||dead)throw Error('Вложение изменилось. Повтори публикацию.')
+ link=url
+ try{localStorage.cloud138=JSON.stringify([cloud.value,preset.value])}catch{}
+ }
+ const result=link?(text+'\n[138:'+kind+'] '+link).trim():text
+ if(result.length>2000)throw Error('Сократи текст: вместе со ссылкой максимум 2000 символов.')
+ return {text:result,clear}
+ }
+}
+
 function composer(box,path){
  const form=document.createElement('form'),area=document.createElement('textarea'),msg=document.createElement('small')
  form.style.cssText='display:grid;margin-top:14px;grid-template-columns:minmax(0,1fr)'
@@ -128,22 +347,28 @@ function composer(box,path){
  area.maxLength=path==='publicPosts'?2000:500
  area.placeholder=path==='publicPosts'?'Что нового?':'Твой комментарий'
  const submit=btn('Опубликовать',null)
- submit.className="primary";form.append(area,submit,msg);box.append(form)
+ submit.className="primary";form.append(area)
+ const prepare=path==='publicPosts'?attachments(form,msg):async text=>({text,clear:()=>{}})
+ form.append(submit,msg);box.append(form)
  form.onsubmit=async ev=>{
  ev.preventDefault()
- if(!area.value.trim()||submit.disabled)return
+ if(submit.disabled)return
  if(!user||Date.now()>=user.memberUntil){msg.textContent='Войди заново для проверки членства. Скопируй текст перед выходом.';return}
  submit.disabled=true
  try{
- const fields={text:{stringValue:area.value.trim()}}
+ const payload=await prepare(area.value.trim())
+ if(!payload.text){msg.textContent='Добавь текст или вложение.';return}
+ if(!form.isConnected||!user)return
+ const fields={text:{stringValue:payload.text}}
  for(const k of ['username','displayName','avatar'])fields[k]={stringValue:user[k]}
  const name=root.split('/v1/')[1]+path+'/'+crypto.randomUUID()
  const res=await fetch(root.slice(0,-1)+':commit',{method:'POST',headers:{Authorization:'Bearer '+user.idToken,'Content-Type':'application/json'},body:JSON.stringify({writes:[{update:{name,fields},currentDocument:{exists:false},updateTransforms:[{fieldPath:'createdAt',setToServerValue:'REQUEST_TIME'}]}]})})
  if(!res.ok)throw Error(String(res.status))
- area.value=''
+ if(!form.isConnected)return
+ area.value='';payload.clear();msg.textContent=''
  if(box===auth){wall.replaceChildren();load(wall,path)}
  else{box.replaceChildren();composer(box,path);load(box,path)}
- }catch(e){msg.textContent=e.message==='403'?'Firestore отклонил запись (403). Текст сохранён в форме. Проверь правила и ограничения публикации.':'Не удалось опубликовать. Проверь соединение.'}
+ }catch(e){msg.textContent=e.message==='429'?'Достигнут лимит запросов. Повтори позже.':e.message==='403'?'Firestore отклонил запись (403). Текст сохранён в форме. Проверь правила и ограничения публикации.':/^[А-Я]|^Cloudinary/.test(e.message)?e.message:'Не удалось опубликовать. Проверь соединение.'}
  finally{submit.disabled=false}
  }
 }
