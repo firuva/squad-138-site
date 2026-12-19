@@ -8,7 +8,7 @@ layout.innerHTML=`<header><a class="logo" href="./" aria-label="138"><svg viewBo
 <button class="primary new" id="write"><i class="icon-plus"></i>Новый пост</button>
 <footer><div class="row"><i class="icon-gamepad-2"></i><small id="badge">Гость</small></div></footer></header>
 <main><div class="walltitle"><h1>Стена</h1><button id="reload">Обновить</button></div>
-<section id="welcome"><small>DISCORD / 138</small><h2>Свои на связи</h2><p>Заходи в голосовой, собирай пати<br>и делись моментами со сквадом.</p></section>
+<section id="welcome"><small>DISCORD / 138</small><h2>Свои на связи</h2><p>Заходи в голосовой, собирай пати<br>и делись моментами со сквадом.</p><div id="join138" hidden><a href="https://discord.gg/nDbmAqg73c" target="_blank" rel="noopener noreferrer">Присоединиться в Discord ↗</a><p>После вступления вернись сюда и войди на сайт.</p></div></section>
 <section id="auth"></section><div class="walltitle"><b>Публикации</b><small>Сначала новые</small></div><div id="wall" aria-live="polite"></div></main>
 <aside><h2>Мой профиль</h2><section id="identity"></section><h2>О скваде</h2><section class="aboutcard"><b>138 / Discord</b><p>Здесь собираемся поиграть, послушать музыку и просто поболтать.</p><small>Стену видят все. Писать могут участники сервера 138.</small></section></aside>`
 const by=id=>document.getElementById(id)
@@ -301,6 +301,7 @@ async function checkNews(){
 setInterval(checkNews,180000)
 
 function render(){
+ by('join138').hidden=Boolean(user)
  restoreFollows()
  restoreLikes()
  cancelMedia()
