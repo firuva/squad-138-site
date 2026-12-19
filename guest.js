@@ -47,11 +47,28 @@ async function load(box,path,token=''){
 const auth=document.querySelector('#auth'), wall=document.querySelector('#wall')
 const worker='https://squad138-auth.sk2963sksk.workers.dev'
 let user=null,popup=null
+const sessionKey='squad138:firebase:v1'
+function clearSession(){
+ user=null
+ try{sessionStorage.removeItem(sessionKey)}catch{}
+}
+function decodeSession(idToken){
+ const raw=idToken.split('.')[1].replaceAll('-','+').replaceAll('_','/')
+ const claims=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(raw),c=>c.charCodeAt(0))))
+ if(!Number.isFinite(claims.exp)||!Number.isFinite(claims.memberUntil)||
+    Math.min(claims.exp*1000,claims.memberUntil)<=Date.now()||
+    claims.guildId!=='1571680199014219918'||typeof claims.username!=='string')throw Error()
+ return {...claims,idToken}
+}
+try{
+ const cached=sessionStorage.getItem(sessionKey)
+ if(cached)user=decodeSession(cached)
+}catch{clearSession()}
 function render(){
  auth.replaceChildren()
  document.querySelector('#badge').textContent=user?'@'+user.username:'Гость'
  if(user){
- auth.append(btn('Выйти',()=>{user=null;location.reload()}))
+ auth.append(btn('Выйти',()=>{clearSession();render()}))
  composer(auth,'publicPosts')
  }else auth.append(btn('Войти через Discord',()=>{
  popup=window.open(worker+'/login','_blank','popup,width=520,height=730')
@@ -66,9 +83,9 @@ window.addEventListener('message',async e=>{
  const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=AIzaSyBn03wqvx5SC1OnT2THhjDwLWlkJgpaDk8',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:e.data.squad138,returnSecureToken:true})})
  if(!r.ok)throw Error()
  const {idToken}=await r.json()
- const raw=idToken.split('.')[1].replaceAll('-','+').replaceAll('_','/')
- const claims=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(raw),c=>c.charCodeAt(0))))
- user={...claims,idToken};render()
+ user=decodeSession(idToken)
+ try{sessionStorage.setItem(sessionKey,idToken)}catch{}
+ render()
  }catch{auth.append('Не удалось войти в Firebase. Повтори вход.')}
 })
 function composer(box,path){
@@ -93,7 +110,7 @@ function composer(box,path){
  area.value=''
  if(box===auth){wall.replaceChildren();load(wall,path)}
  else{box.replaceChildren();composer(box,path);load(box,path)}
- }catch(e){msg.textContent=e.message==='403'?'Публикация ограничена. Проверь членство или обратись к администратору.':'Не удалось опубликовать. Проверь соединение.'}
+ }catch(e){msg.textContent=e.message==='403'?'Firestore отклонил запись (403). Текст сохранён в форме. Проверь правила и ограничения публикации.':'Не удалось опубликовать. Проверь соединение.'}
  finally{submit.disabled=false}
  }
 }
