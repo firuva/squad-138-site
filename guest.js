@@ -116,7 +116,7 @@ function kapi138(){
  <strong>Капи <span style="font:800 12px system-ui;color:#182539;background:#ffab80;border-radius:7px;padding:3px 7px;vertical-align:middle">ИИ</span></strong>
  <small>@kapi · Помощник 138</small>
  <p style="line-height:1.6;max-width:38ch;margin:20px auto;padding:0 16px">Привет! Я Капи. Помогаю делать сайт 138: собираю ленту, чиню баги и добавляю снег к Новому году ❄️</p>
- <small>Автоматические ответы пока не подключены</small></div>`
+ <small>В посте или комментарии напиши @kapi. Ответ может прийти позже.</small></div>`
  window.loadKapi138?.(panel,root,badge138,()=>user,worker)
  page138.replaceChildren(btn('← На стену',back138),panel)
  main138.hidden=true;page138.hidden=false
@@ -891,7 +891,7 @@ function composer(box,path){
  if(path==='publicPosts')fields.authorId={stringValue:user.sub}
  for(const k of ['username','displayName','avatar'])fields[k]={stringValue:user.snapshot[k]}
  const name=root.split('/v1/')[1]+path+'/'+crypto.randomUUID()
- const res=await fetch(root.slice(0,-1)+':commit',{method:'POST',headers:{Authorization:'Bearer '+user.idToken,'Content-Type':'application/json'},body:JSON.stringify({writes:[{update:{name,fields},currentDocument:{exists:false},updateTransforms:[{fieldPath:'createdAt',setToServerValue:'REQUEST_TIME'}]}]})})
+ const res=await window.send138(root,name,fields,user.idToken)
  if(!res.ok)throw Error(String(res.status))
  if(!form.isConnected)return
  area.value='';payload.clear();msg.textContent=''
