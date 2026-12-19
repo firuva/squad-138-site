@@ -9,7 +9,7 @@ layout.innerHTML=`<header><a class="logo" href="./" aria-label="138"><svg viewBo
 <main><div class="walltitle"><h1>Стена</h1><button id="reload">Обновить</button></div>
 <section id="welcome"><small>DISCORD / 138</small><h2>Свои на связи</h2><p>Заходи в голосовой, собирай пати<br>и делись моментами со сквадом.</p></section>
 <section id="auth"></section><div class="walltitle"><b>Публикации</b><small>Сначала новые</small></div><div id="wall" aria-live="polite"></div></main>
-<aside><h2>Мой профиль</h2><section id="identity"></section><h2>О скваде</h2><section class="aboutcard"><b>138 / Discord</b><p>Здесь собираемся поиграть, послушать музыку и просто поболтать.</p><small>Стену видят все. Писать могут участники сервера 138.</small></section><a href="?demo">Демо сайта ↗</a></aside>`
+<aside><h2>Мой профиль</h2><section id="identity"></section><h2>О скваде</h2><section class="aboutcard"><b>138 / Discord</b><p>Здесь собираемся поиграть, послушать музыку и просто поболтать.</p><small>Стену видят все. Писать могут участники сервера 138.</small></section></aside>`
 const by=id=>document.getElementById(id)
 const dialog=document.querySelector('dialog')
 function showProfile(target,person=user){
