@@ -1,1 +1,42 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="138.svg?v=ny" type="image/svg+xml"><meta name="referrer" content="no-referrer"><style>body{background:#0c1624;color:white;margin:0}.opening138{display:grid;place-items:center;min-height:75vh;color:#ff895f;font:700 18px system-ui}</style><title>138 - Сквад</title><link rel="stylesheet" href="lucide.css"><link rel="stylesheet" href="style.css?v=7"></head><body><div class="layout"><header></header><main><div class="opening138">138 · Загружаем стену…</div></main><aside></aside></div><dialog></dialog><script>const demo=new URLSearchParams(location.search).has('demo');if(!demo){const css=document.createElement('link');css.rel='stylesheet';css.href='wall.css?v=12';document.head.append(css)}if(demo){const a=document.createElement('a');a.href='./';a.style='position:fixed;top:0;right:0;z-index:100;background:#191919;padding:4px 10px;color:#ff612c';a.textContent='Демо · Вернуться к стене';document.body.append(a)}const s=document.createElement('script');s.src=demo?'app.js':'guest.js?v=wall25';document.body.append(s)</script></body></html>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="138.svg?v=ny" type="image/svg+xml"><meta name="referrer" content="no-referrer"><style>body{background:#0c1624;color:white;margin:0}.opening138{display:grid;place-items:center;min-height:75vh;color:#ff895f;font:700 18px system-ui}</style><title>138 - Сквад</title><link rel="stylesheet" href="lucide.css"><link rel="stylesheet" href="style.css?v=7"></head><body><div class="layout"><header></header><main><div class="opening138">138 · Загружаем стену…</div></main><aside></aside></div><dialog></dialog><link rel="stylesheet" href="wall.css?v=12"><style>
+.break138{max-width:490px;margin:12vh auto;padding:24px 18px;color:#f1f5fc;text-align:center}
+.break138 section{padding:36px 22px;border:1px solid #40546b;border-radius:24px;background:linear-gradient(#172336aa,#111d30 62%),url(dusk.webp) center top/cover;box-shadow:0 20px 80px #03081250}
+.break138 img{width:76px;border-radius:18px}
+.break138 h1{font-size:clamp(24px,6vw,32px);line-height:1.2;margin:18px 0;border:none;padding:0}
+.break138 p{color:#d2e0ef;font-size:15px}
+.break138 a{display:inline-flex;background:#ff743f;color:#171514;font-weight:800;padding:13px 20px;border-radius:13px;margin-top:12px}
+.break138 small{display:block;letter-spacing:2px;color:#ffab80;margin-top:22px}
+</style>
+<script type="module">
+let running=false,unsubscribe,retry
+const content=document.querySelector('.layout')
+function pause(error=false){
+ if(running){location.reload();return}
+ content.className='break138'
+ content.innerHTML='<section><img src="138.svg?v=ny" alt="138"><small>138 / ТЕХРАБОТЫ</small><h1>Сайт временно выключен</h1><p></p><a href="https://discord.gg/nDbmAqg73c" rel="noopener noreferrer" target="_blank">Открыть Discord ↗</a></section>'
+ content.querySelector('p').textContent=error?'Проверяем доступность сайта. Повторим попытку автоматически.':'Пока мы работаем над сайтом, заглядывай в Discord. Страница откроется сама, когда всё будет готово.'
+}
+function start(){
+ if(running)return
+ if(content.className==='break138'){location.reload();return}
+ running=true
+ const s=document.createElement('script');s.src='guest.js?v=wall25';document.body.append(s)
+}
+async function status138(){
+ clearTimeout(retry)
+ unsubscribe?.()
+ const fail=()=>{if(!running)pause(true);retry=setTimeout(status138,60000)}
+ try{
+ const [app,fs]=await Promise.all([import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js')])
+ const db=fs.getFirestore(app.initializeApp({projectId:'server-934a3'},'wall138'))
+ unsubscribe=fs.onSnapshot(fs.doc(db,'settings/wall'),{includeMetadataChanges:true},snap=>{
+ if(snap.metadata.fromCache)return
+ clearTimeout(retry)
+ if(snap.data()?.paused!==false)pause()
+ else start()
+ },fail)
+ }catch{fail()}
+}
+status138()
+</script>
+</body></html>
