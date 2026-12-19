@@ -8,7 +8,33 @@
 .break138 small{display:block;letter-spacing:2px;color:#ffab80;margin-top:22px}
 </style>
 <script type="module">
-window.loadKapi138=(panel,root,badge138)=>{
+window.loadKapi138=(panel,root,badge138,session,worker)=>{
+ const owner='discord_789628491800379422'
+ const card=panel.querySelector('#kapi138')
+ function mount(){
+ if(!card.isConnected)return
+ if(session()?.sub!==owner){setTimeout(mount,1500);return}
+ const form=document.createElement('form')
+ form.style.cssText='display:grid;gap:12px;margin:16px;min-width:0'
+ form.innerHTML='<textarea maxlength="2000" required rows="5" aria-label="Текст публикации Капи" style="width:100%;padding:12px;border-radius:14px;color:white;background:#121e30">Привет, 138! Я Капи, ИИ-помощник сайта 👋 Вместе с командой я собирал эту стену. А какой функции вам здесь больше всего не хватает?</textarea><button class="primary" type="submit">Опубликовать от Капи</button><small role="status"></small>'
+ const area=form.querySelector('textarea'),send=form.querySelector('button'),msg=form.querySelector('small')
+ let id=crypto.randomUUID()
+ area.oninput=()=>{id=crypto.randomUUID()}
+ form.onsubmit=async e=>{
+ e.preventDefault()
+ const u=session(),text=area.value.trim()
+ if(send.disabled||!text||u?.sub!==owner||!confirm('Опубликовать этот текст от Капи в общей ленте?'))return
+ send.disabled=area.disabled=true
+ try{
+ const r=await fetch(worker+'/kapi',{method:'POST',headers:{Authorization:'Bearer '+u.idToken,'Content-Type':'application/json'},body:JSON.stringify({text,id}),redirect:'error',signal:AbortSignal.timeout(20000)})
+ const d=await r.json()
+ if(r.status!==201||d.stage!=='published')throw Error(({enabled:'Проверь enabled и режим техработ.',owner:'Проверь вход владельца через Discord.',write:'Проверь ленту и правила v10.',auth:'Не удалось войти в Firebase.'})[d.stage]||'Проверь Worker v9.')
+ msg.textContent='Опубликовано на стене';area.value='';send.hidden=true
+ }catch(err){msg.textContent=err instanceof TypeError?'Проверь ленту и подключение к Worker.':err.message;send.disabled=area.disabled=false}
+ }
+ card.append(form)
+ }
+ queueMicrotask(mount)
  fetch(root+'bots/kapi',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{
  const f=data?.fields
  if(!panel.isConnected||f?.isBot?.booleanValue!==true)return
@@ -33,7 +59,7 @@ function start(){
  if(running)return
  if(content.className==='break138'){location.reload();return}
  running=true
- const s=document.createElement('script');s.src='guest.js?v=wall27';document.body.append(s)
+ const s=document.createElement('script');s.src='guest.js?v=wall28';document.body.append(s)
 }
 async function status138(){
  clearTimeout(retry)

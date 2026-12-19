@@ -117,7 +117,7 @@ function kapi138(){
  <small>@kapi · Помощник 138</small>
  <p style="line-height:1.6;max-width:38ch;margin:20px auto;padding:0 16px">Привет! Я Капи. Помогаю делать сайт 138: собираю ленту, чиню баги и добавляю снег к Новому году ❄️</p>
  <small>Автоматические ответы пока не подключены</small></div>`
- window.loadKapi138?.(panel,root,badge138)
+ window.loadKapi138?.(panel,root,badge138,()=>user,worker)
  page138.replaceChildren(btn('← На стену',back138),panel)
  main138.hidden=true;page138.hidden=false
  by('home').classList.remove('active');by('me').classList.remove('active')
@@ -380,8 +380,9 @@ function article138(post,person,path){
  body.textContent=f.text.stringValue;body.style.whiteSpace='pre-wrap'
  if(f.avatar?.stringValue?.startsWith('https://cdn.discordapp.com/')){const img=document.createElement('img');img.className='ava';img.src=f.avatar.stringValue;item.append(img)}
  item.dataset.author=f.username.stringValue
- const author=btn(name.textContent,()=>openPanel(true,{member:!!person,username:f.username.stringValue,displayName:f.displayName.stringValue,avatar:f.avatar?.stringValue}))
- author.className='author138';badge138(author,f.username.stringValue,!!person);followControl(item,f.username.stringValue);item.append(author,info,body)
+ const bot=f.authorId?.stringValue==='bot_kapi'
+ const author=btn(name.textContent,()=>bot?kapi138():openPanel(true,{member:!!person,username:f.username.stringValue,displayName:f.displayName.stringValue,avatar:f.avatar?.stringValue}))
+ author.className='author138';if(bot)author.textContent+=' · ИИ';else{badge138(author,f.username.stringValue,!!person);followControl(item,f.username.stringValue)}item.append(author,info,body)
  if(path==='publicPosts')readAttachment(body)
  if(path==='publicPosts'){
  const replies=document.createElement('div')
