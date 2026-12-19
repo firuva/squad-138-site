@@ -437,7 +437,96 @@ function login138(){
  if(!popup)auth.append('Разреши всплывающие окна для входа.')
 }
 const sessionKey='squad138:firebase:v1'
+let sdkLogin138,renewTask138,loginEpoch138=0,renewTimer138
+const persistKey138='138:stay:v1'
+function firebase138(){
+ if(!sdkLogin138)sdkLogin138=Promise.all([
+ import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),
+ import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js')
+ ]).then(async([app,mod])=>{
+ const service=mod.getAuth(app.initializeApp({projectId:'server-934a3',apiKey:'AIzaSyBn03wqvx5SC1OnT2THhjDwLWlkJgpaDk8'},'login138'))
+ await service.authStateReady()
+ return {service,mod}
+ }).catch(e=>{sdkLogin138=null;throw e})
+ return sdkLogin138
+}
+function forget138(){
+ loginEpoch138++
+ clearTimeout(renewTimer138)
+ try{localStorage.removeItem(persistKey138)}catch{}
+ if(sdkLogin138)sdkLogin138.then(({service,mod})=>mod.signOut(service)).catch(()=>{})
+}
+function plan138(){
+ clearTimeout(renewTimer138)
+ if(user)renewTimer138=setTimeout(resume138,Math.max(5000,Math.min(user.memberUntil,user.exp*1000)-Date.now()-120000))
+}
+async function accept138(token,epoch){
+ const {service,mod}=await firebase138()
+ if(epoch!==loginEpoch138)return
+ const result=await mod.signInWithCustomToken(service,token)
+ const idToken=await result.user.getIdToken()
+ if(epoch!==loginEpoch138){if(!user)await mod.signOut(service);return}
+ const next=decodeSession(idToken),same=user?.sub===next.sub,active=signed138()
+ if(next.memberUntil<=Date.now())throw Error()
+ try{localStorage.setItem(persistKey138,'1');sessionStorage.removeItem(sessionKey)}catch{}
+ remember(next)
+ if(same&&active){
+ Object.assign(user,next)
+ resetLive138();profiles138.clear();updateSelf138()
+ }else{
+ const draft=same?auth.querySelector('textarea')?.value:''
+ user=next;render()
+ if(draft)auth.querySelector('textarea').value=draft
+ }
+ plan138()
+}
+async function resume138(){
+ if(renewTask138)return renewTask138
+ const epoch=loginEpoch138
+ renewTask138=(async()=>{
+ try{
+ const legacy=sessionStorage.getItem(sessionKey)
+ if(!legacy&&!localStorage.getItem(persistKey138))return
+ const {service,mod}=await firebase138()
+ if(epoch!==loginEpoch138)return
+ const account=service.currentUser
+ const token=account?await account.getIdToken():legacy
+ if(!token)return
+ const cached=decodeSession(token)
+ if(account&&Math.min(cached.memberUntil,cached.exp*1000)>Date.now()+125000){
+ if(epoch!==loginEpoch138)return
+ if(user?.sub===cached.sub&&signed138()){Object.assign(user,cached);resetLive138()}
+ else{user=cached;remember(user);render()}
+ plan138();return
+ }
+ const r=await fetch(worker+'/renew',{method:'POST',headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(12000),redirect:'error'})
+ if(epoch!==loginEpoch138)return
+ if(r.status===403||r.status===401){
+ clearSession();render();return
+ }
+ if(!r.ok)throw Error()
+ await accept138((await r.json()).token,epoch)
+ }catch(e){
+ if(epoch!==loginEpoch138)return
+ if(['auth/user-disabled','auth/user-token-expired','auth/invalid-user-token'].includes(e.code)){clearSession();render();return}
+ clearTimeout(renewTimer138);renewTimer138=setTimeout(resume138,30000)
+ }
+ })().finally(()=>{renewTask138=null})
+ return renewTask138
+}
+function wakeLogin138(){
+ if(!document.hidden&&(!signed138()||user.memberUntil<Date.now()+125000))resume138()
+}
+document.addEventListener('visibilitychange',wakeLogin138)
+window.addEventListener('online',wakeLogin138)
+window.addEventListener('storage',e=>{
+ if(e.key!==persistKey138)return
+ if(!e.newValue){loginEpoch138++;clearTimeout(renewTimer138);user=null;remembered=null;sessionStorage.removeItem(sessionKey);sessionStorage.removeItem(profileKey);render()}
+ else setTimeout(resume138,500)
+})
+
 function clearSession(){
+ forget138()
  user=null;remembered=null;popup=null
  try{sessionStorage.removeItem(sessionKey);sessionStorage.removeItem(profileKey)}catch{}
 }
@@ -455,7 +544,7 @@ try{
  const found=decodeSession(cached)
  remember(found)
  if(Math.min(found.exp*1000,found.memberUntil)>Date.now())user=found
- else sessionStorage.removeItem(sessionKey)
+ else if(found.exp*1000<=Date.now())sessionStorage.removeItem(sessionKey)
  }else{
  const saved=JSON.parse(sessionStorage.getItem(profileKey)||'null')
  if(saved&&typeof saved.username==='string'&&typeof saved.displayName==='string'&&typeof saved.avatar==='string')remembered=saved
@@ -603,7 +692,7 @@ function render(){
  composer(auth,'publicPosts')
  }else if(remembered){
  auth.append(btn('Подтвердить вход через Discord',login138))
- const note=document.createElement('p');note.textContent='Профиль сохранён в этой вкладке. Для публикации и подписок подтверди участие в 138.'
+ const note=document.createElement('p');note.textContent='Для публикации и подписок подтверди участие в 138.'
  auth.append(note,btn('Выйти',()=>{clearSession();render()}))
  }else auth.append(btn('Войти через Discord',login138))
  if(!user)auth.querySelector('button').className='primary'
@@ -613,16 +702,7 @@ window.addEventListener('message',async e=>{
  if(!popup||e.source!==popup||e.origin!==worker||typeof e.data?.squad138!=='string')return
  popup=null
  try{
- const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=AIzaSyBn03wqvx5SC1OnT2THhjDwLWlkJgpaDk8',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:e.data.squad138,returnSecureToken:true})})
- if(!r.ok)throw Error()
- const {idToken}=await r.json()
- const previous=user
- user=decodeSession(idToken)
- const draft=previous?.sub===user.sub?auth.querySelector('textarea')?.value:''
- remember(user)
- try{sessionStorage.setItem(sessionKey,idToken)}catch{}
- render()
- if(draft)auth.querySelector('textarea').value=draft
+ await accept138(e.data.squad138,++loginEpoch138)
  }catch{auth.append('Не удалось войти в Firebase. Повтори вход.')}
 })
 const mediaTypes={image:'Фото',video:'Видео',audio:'Аудио',voice:'Голосовое'}
@@ -930,5 +1010,5 @@ by('videos').onclick=async()=>{
  show(0)
 }
 render()
-
+resume138()
 verification138()
