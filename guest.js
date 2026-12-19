@@ -320,13 +320,21 @@ function safeLink(value){
 function attachView(box,kind,url){
  const el=document.createElement(kind==='image'?'img':kind==='video'?'video':'audio')
  el.className='attachment';el.controls=true;el.preload='none';el.referrerPolicy='no-referrer';el.alt=mediaTypes[kind]
- el.onerror=()=>{el.replaceWith('Не удалось открыть вложение. Проверь ссылку или формат.')}
+ if(kind==='video'){el.playsInline=true;el.preload='metadata';el.style.aspectRatio='16/9'}
+ el.onerror=()=>{
+ if(url.startsWith('https://')){const a=document.createElement('a');a.href=url;a.rel='noopener noreferrer';a.target='_blank';a.textContent='Открыть файл в новой вкладке ↗';el.replaceWith(a)}
+ else el.replaceWith('Не удалось открыть вложение. Проверь формат.')
+ }
  el.src=url;box.append(el)
 }
 function readAttachment(body){
  const m=body.textContent.match(/(?:^|\n)\[138:(image|video|audio|voice)\] (https:\/\/\S+)$/)
  if(!m||!safeLink(m[2]))return
  body.parentElement.dataset.media=mediaTypes[m[1]];body.textContent=body.textContent.slice(0,m.index)
+ const src=new URL(m[2])
+ if(src.origin==='https://ik.imagekit.io'&&src.pathname.startsWith('/ou4xdmnua/squad138/')){
+ attachView(body,m[1],src.href);return
+ }
  const play=btn(mediaTypes[m[1]]+' · '+new URL(m[2]).hostname+' ↗',()=>{play.remove();attachView(body,m[1],m[2])})
  play.type='button';body.append(play)
 }
