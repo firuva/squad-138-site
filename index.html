@@ -64,7 +64,7 @@ window.names138=(body,info,author,username)=>{
  if(pos){frag.append(text.slice(pos));n.replaceWith(frag)}
 }
 window.threadUI138=(button,box,path,{composer,btn,article138,doc138,current138,authorUid138,unwatch138,signed138})=>{
- let limit=10,version=0
+ let limit=10,version=0,seen=0
  button.renderThread=async()=>{
  if(box.hidden||!button.liveDocs||!signed138()||!box.isConnected)return
  const seq=++version
@@ -76,6 +76,8 @@ window.threadUI138=(button,box,path,{composer,btn,article138,doc138,current138,a
  box.live138=true
  }
  const all=button.liveDocs
+ if(seen>0&&limit>=seen)limit=Math.max(limit,all.length)
+ seen=all.length
  const docs=all.slice(0,limit).map(doc138)
  const old=new Map([...box.querySelectorAll('article')].map(el=>[el.record.name,el]))
  const people=await Promise.all(docs.map(d=>old.has(d.name)?null:current138(authorUid138(d.fields),d.name.split('/publicPosts/')[1])))
@@ -165,7 +167,7 @@ function start(){
  if(running)return
  if(content.className==='break138'){location.reload();return}
  running=true
- const s=document.createElement('script');s.src='guest.js?v=wall31';document.body.append(s)
+ const s=document.createElement('script');s.src='guest.js?v=wall32';document.body.append(s)
 }
 async function status138(){
  clearTimeout(retry)

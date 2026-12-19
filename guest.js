@@ -302,7 +302,7 @@ async function watch138(box,path){
  try{
  const {fs,db}=await db138()
  if(!active())return
- const opts=[fs.orderBy('createdAt','desc')]
+ const opts=[fs.orderBy('createdAt',path==='publicPosts'?'desc':'asc')]
  if(box.matches('.thread138')){
  state.stop=fs.onSnapshot(fs.query(fs.collection(db,path),...opts),{includeMetadataChanges:true},snap=>{
  if(!active()||snap.metadata.fromCache)return
@@ -418,7 +418,7 @@ async function load(box,path,token=''){
  const status=document.createElement('p')
  status.textContent='Загрузка…'
  if(path==='publicPosts')status.className='loading138' ;box.append(status)
- const query=new URLSearchParams({pageSize:'10',orderBy:'createdAt desc'})
+ const query=new URLSearchParams({pageSize:'10',orderBy:path==='publicPosts'?'createdAt desc':'createdAt asc'})
  if(token)query.set('pageToken',token)
  try{
  const res=await fetch(root+path+'?'+query.toString().replaceAll('+','%20'))
