@@ -14,7 +14,7 @@ async function load(box,path,token=''){
  const query=new URLSearchParams({pageSize:'20',orderBy:'createdAt desc'})
  if(token)query.set('pageToken',token)
  try{
- const res=await fetch(root+path+'?'+query)
+ const res=await fetch(root+path+'?'+query.toString().replaceAll('+','%20'))
  if(!res.ok)throw Error(String(res.status))
  const data=await res.json()
  const fragment=document.createDocumentFragment()
