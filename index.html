@@ -1,4 +1,78 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="138.svg?v=ny" type="image/svg+xml"><meta name="referrer" content="no-referrer"><style>body{background:#0c1624;color:white;margin:0}.opening138{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;height:100vh;height:100dvh;background:#0c1624;color:#ff895f;font:700 18px system-ui}</style><title>138 - Сквад</title><link rel="stylesheet" href="lucide.css"><link rel="stylesheet" href="style.css?v=7"></head><body><div class="layout"><header></header><main><div class="opening138"><span role="status">138 · Загружаем сайт…</span></div></main><aside></aside></div><dialog></dialog><link rel="stylesheet" href="wall.css?v=12"><style>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="138.svg?v=ny" type="image/svg+xml"><meta name="referrer" content="no-referrer"><style>body{background:#0c1624;color:white;margin:0}.opening138{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;height:100vh;height:100dvh;background:#0c1624;color:#ff895f;font:700 18px system-ui}</style><title>138 - Сквад</title><link rel="stylesheet" href="lucide.css"><link rel="stylesheet" href="style.css?v=7"><script>
+let stopBan138=()=>{},banScreen138
+function watchBan138(){
+ stopBan138()
+ const who=user,token=who?.idToken
+ let done=false,timer,unsub
+ const alive=()=>!done&&user===who&&user?.idToken===token
+ stopBan138=()=>{done=true;clearTimeout(timer);unsub?.()}
+ function show(reason,id){
+ if(!banScreen138){
+ document.querySelectorAll('dialog[open]').forEach(d=>d.close())
+ document.querySelectorAll('video,audio').forEach(a=>a.pause())
+ layout.hidden=true;layout.style.display='none';stopLive138()
+ banScreen138=document.createElement('div')
+ banScreen138.className='break138'
+ banScreen138.style.cssText='position:fixed;inset:0;overflow:auto;background:#0c1624;z-index:99999'
+ banScreen138.innerHTML='<section><img src="138.svg" alt="138"><small>138 / МОДЕРАЦИЯ</small><h1>Доступ ограничен</h1><p></p><p style="white-space:pre-line;overflow-wrap:anywhere" role="status"></p><div style="overflow-wrap:anywhere;color:#ffad86;user-select:all"></div><a href="rules.html">Правила сайта</a><br><button style="margin:20px auto 0;color:#fff">Выйти из аккаунта</button></section>'
+ banScreen138.querySelector('button').onclick=()=>{clearSession();location.reload()}
+ document.body.append(banScreen138)
+ }
+ const [label,detail]=banScreen138.querySelectorAll('p')
+ banScreen138.querySelector('section div').textContent='ID бана: '+id
+ label.textContent='Аккаунт @'+who.username+' заблокирован на сайте 138.'
+ detail.textContent=reason?'Причина: '+reason:'Если это ошибка, напиши модераторам в Discord.'
+ }
+ function clear(){
+ if(banScreen138)location.reload()
+ }
+ if(!who){clear();return}
+ function later(ms){clearTimeout(timer);if(alive())timer=setTimeout(check,ms)}
+ const key='@'+who.username.toLowerCase()
+ async function check(){
+ if(!alive())return
+ try{
+ const headers={Authorization:'Bearer '+token}
+ const r=await fetch(root+'banStatus/'+encodeURIComponent(key),{headers,cache:'no-store',signal:AbortSignal.timeout(8000)})
+ if(!alive())return
+ if(r.status===404)clear()
+ else if(r.ok){
+ const {fields}=await r.json()
+ if(alive())show(fields.reason?.stringValue,fields.banId.stringValue)
+ }
+ }catch{}
+ later(60000)
+ }
+ ;(async()=>{
+ try{
+ const [{service},fs]=await Promise.all([firebase138(),import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js')])
+ if(!alive())return
+ if(service.currentUser?.uid!==who.sub)return check()
+ unsub=fs.onSnapshot(fs.doc(fs.getFirestore(service.app),'banStatus',key),{includeMetadataChanges:true},snap=>{
+ if(!alive()||snap.metadata.fromCache)return
+ const data=snap.data()
+ if(data)show(data.reason,data.banId);else clear()
+ },check)
+ }catch{check()}
+ })()
+}
+
+</script></head><body><div class="layout"><header></header><main><div class="opening138"><span role="status">138 · Загружаем сайт…</span></div></main><aside></aside></div><dialog></dialog><link rel="stylesheet" href="wall.css?v=12"><style>
+#person138.cinema138:has(.clipCard138){padding:32px 0;box-sizing:border-box}
+.clipCard138{width:min(100%,max(270px,calc((100dvh - 168px)*.5625)));box-sizing:border-box;margin:0 auto;border:1px solid #34465c;background:#111e30;box-shadow:0 16px 44px #03091366;border-radius:22px;overflow:hidden}
+.clipCard138 .reel138{width:100%;border-radius:0;max-height:max(220px,calc(100dvh - 168px))}
+.clipCard138 .reelBar138{box-sizing:border-box;width:100%;padding:12px;gap:7px;border-top:1px solid #34465c}
+.clipCard138 .reelBar138 div{min-width:0;max-height:72px;overflow-wrap:anywhere}
+.clipCard138 .reelBar138 b{color:#ffab80}
+.clipCard138 .reelBar138 span{margin-left:9px;color:#b3c4da;font-size:12px;white-space:nowrap}
+.clipCard138 .reelBar138 p{margin:4px 0 0;color:#eef4fc;font-size:14px;line-height:1.45;white-space:pre-line}
+.clipCard138 .reelBar138 button{min-width:36px;min-height:38px;justify-content:center;background:#213148;border-radius:13px;padding:6px 9px}
+.clipCard138 .reelBar138 button:hover{background:#344862}
+@media(max-width:760px){
+#person138.cinema138:has(.clipCard138){padding:10px 0 calc(80px + env(safe-area-inset-bottom))}
+.clipCard138{width:min(100%,max(280px,calc((100dvh - 250px)*.5625)))}
+.clipCard138 .reel138{max-height:max(190px,calc(100dvh - 250px - env(safe-area-inset-bottom)))}
+.clipCard138 .reelBar138{gap:4px;padding:9px}}
 .break138{display:grid;place-items:center;min-height:100vh;min-height:100dvh;width:100%;box-sizing:border-box;margin:0;padding:24px 16px;color:#f1f5fc;text-align:center}
 .break138 section{box-sizing:border-box;width:min(100%,560px);min-width:0;padding:clamp(26px,5vw,44px) clamp(18px,5vw,38px);border:1px solid #40546b;border-radius:24px;background:linear-gradient(#172336aa,#111d30 62%),url(dusk.webp) center top/cover;box-shadow:0 20px 80px #03081250}
 .break138 img{display:block;margin:auto;width:76px;border-radius:18px}
@@ -198,7 +272,7 @@ const content=document.querySelector('.layout')
 function pause(error=false,message){
  if(running){location.reload();return}
  content.className='break138'
- content.innerHTML='<section><img src="138.svg?v=ny" alt="138"><small>138 / ТЕХРАБОТЫ</small><h1>Сайт временно выключен</h1><p></p><a href="https://discord.gg/nDbmAqg73c" rel="noopener noreferrer" target="_blank">Открыть Discord ↗</a></section>'
+ content.innerHTML='<section><img src="138.svg?v=ny" alt="138"><small>138 / ТЕХРАБОТЫ</small><h1>Сайт временно выключен</h1><p></p><a href="https://discord.gg/nDbmAqg73c" rel="noopener noreferrer" target="_blank">Открыть Discord ↗</a><div><a href="rules.html" style="background:none;color:#ffad86;padding:8px">Правила сайта ↗</a></div></section>'
  const reason=typeof message==='string'?message.trim():''
  const paragraph=content.querySelector('p')
  if(reason){paragraph.style.whiteSpace='pre-line';paragraph.style.overflowWrap='anywhere'}
@@ -208,7 +282,15 @@ function start(){
  if(running)return
  if(content.className==='break138'){location.reload();return}
  running=true
- const s=document.createElement('script');s.src='guest.js?v=wall36';document.body.append(s)
+ const s=document.createElement('script');s.src='guest.js?v=wall37';s.onload=()=>{
+ const button=document.createElement('button')
+ button.setAttribute('aria-label','Правила')
+ button.title='Правила'
+ button.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 3h16v18H4zM8 8h8M8 12h8M8 16h5"/></svg><span>Правила</span>'
+ button.onclick=()=>location.assign('rules.html')
+ document.querySelector('header nav')?.append(button)
+ }
+ document.body.append(s)
 }
 async function status138(){
  clearTimeout(retry)

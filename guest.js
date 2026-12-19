@@ -497,7 +497,7 @@ async function accept138(token,epoch){
  try{localStorage.setItem(persistKey138,'1');sessionStorage.removeItem(sessionKey)}catch{}
  remember(next)
  if(same&&active){
- Object.assign(user,next)
+ Object.assign(user,next);watchBan138()
  resetLive138(true);profiles138.clear();updateSelf138()
  }else{
  const draft=same?auth.querySelector('textarea')?.value:''
@@ -699,6 +699,7 @@ setInterval(ping138,60000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ping138()})
 
 function render(){
+ watchBan138()
  resetLive138();ping138()
  profiles138.clear();updateSelf138()
  layout.classList.toggle('guestMode138',!user)
@@ -1008,7 +1009,10 @@ by('videos').onclick=async()=>{
  let index=0,start,lock=0
  const stage=document.createElement('div'),bar=document.createElement('div')
  stage.className='reel138';bar.className='reelBar138'
- page138.replaceChildren(stage,bar)
+ const card=document.createElement('section')
+ card.className='clipCard138'
+ card.append(stage,bar)
+ page138.replaceChildren(card)
  function show(step){
  index=(index+step+list.length)%list.length
  stage.querySelector('video')?.pause()
@@ -1029,11 +1033,17 @@ by('videos').onclick=async()=>{
  if(url.startsWith('https://ik.imagekit.io/ou4xdmnua/squad138/'))play()
  else stage.append(btn('Смотреть · '+new URL(url).hostname,play))
  const info=document.createElement('div')
- info.textContent='@'+post.fields.username.stringValue+' · '+(index+1)+' / '+list.length+(caption?' · '+caption:'')
+ const author=document.createElement('b'),count=document.createElement('span')
+ author.textContent='@'+post.fields.username.stringValue
+ count.textContent=(index+1)+' / '+list.length
+ info.append(author,count)
+ if(caption){const desc=document.createElement('p');desc.textContent=caption;info.append(desc)}
  const uid=authorUid138(post.fields)
- if(uid)current138(uid,post.name.split('/publicPosts/')[1]).then(p=>{if(p&&info.isConnected)info.textContent=info.textContent.replace('@'+post.fields.username.stringValue,'@'+p.username)})
+ if(uid)current138(uid,post.name.split('/publicPosts/')[1]).then(p=>{if(p&&info.isConnected)author.textContent='@'+p.username})
  bar.replaceChildren(info,heart(post))
- if(list.length>1)bar.append(btn('↑',()=>show(-1)),btn('↓',()=>show(1)))
+ if(list.length>1)for(const [label,step,title] of [['↑',-1,'Предыдущее видео'],['↓',1,'Следующее видео']]){
+ const button=btn(label,()=>show(step));button.setAttribute('aria-label',title);button.title=title;bar.append(button)
+ }
  }
  stage.ontouchstart=e=>start=e.touches[0].clientY
  stage.ontouchend=e=>{const d=start-e.changedTouches[0].clientY;if(Math.abs(d)>45&&list.length>1)show(Math.sign(d))}
