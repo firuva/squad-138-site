@@ -39,7 +39,7 @@ function watchBan138(){
  if(!alive())return
  try{
  const headers={Authorization:'Bearer '+token}
- const r=await fetch(root+'banStatus/'+encodeURIComponent(key),{headers,cache:'no-store',signal:AbortSignal.timeout(8000)})
+ const r=await window.siteFetch138(root+'banStatus/'+encodeURIComponent(key),{headers,cache:'no-store',signal:AbortSignal.timeout(8000)})
  if(!alive())return
  if(r.status===404){mirrorBan=null;reconcile()}
  else if(r.ok){
@@ -71,7 +71,104 @@ function watchBan138(){
  })()
 }
 
-</script></head><body><div class="layout"><header></header><main><div class="opening138"><span role="status">138 · Загружаем сайт…</span></div></main><aside></aside></div><dialog></dialog><link rel="stylesheet" href="wall.css?v=12"><style>
+</script><style>
+#person138 .profile138:not(.ghost138):not(#kapi138){background:#142235;border:1px solid #33445c;border-radius:20px;padding:0 0 16px;overflow:hidden}
+#person138 .profile138:not(#kapi138) .cover138{border-radius:0;height:clamp(132px,17vw,196px)}
+#person138 .profile138:not(#kapi138) .face138{border-color:#142235;margin-left:18px;margin-bottom:10px}
+#person138 .profile138:not(#kapi138)>:is(strong,small,.tag138,.ptabs138,.follow138){margin-inline:20px}
+#person138 .profile138:not(#kapi138)>small{color:#b3c2d5;font-size:13px}
+#person138 .profile138>.tag138{margin-block:12px}
+#person138 .profile138>.ptabs138{justify-content:space-between;gap:6px;margin-block:8px 14px;border-color:#364760}
+#person138 .ptabs138 button{white-space:nowrap;font-size:clamp(12px,3.5vw,15px)}
+#person138 :is(.jump138,.blank138){box-sizing:border-box;width:auto;display:block;background:#0e1a2b;border:1px solid #30425a;margin:12px 14px 0;padding:16px;border-radius:15px;line-height:1.55}
+#person138 .jumpGo138{float:right;color:#ffac81;font-size:13px;font-weight:700;padding:2px 0 6px 8px}
+#person138 .jump138 p{clear:both;margin-top:12px;font-size:15px}
+#person138 .jump138 p>a,#person138 .jump138 p>button{display:block;margin-top:12px;color:#ffac81}
+#person138 .jump138 .attachment{width:100%;display:block;object-fit:contain;max-height:56vh;border-radius:12px;margin-top:12px}
+#person138 .sound138 button{display:grid;place-items:center;margin:0;padding:0;width:30px;height:38px;color:#dbe8f6;border:0;background:transparent;flex:none}
+#person138 .sound138 button:first-of-type{width:40px;height:40px;background:#ff703d;color:#201410;border-radius:50%}
+#person138 .sound138{padding:10px;gap:9px}
+@media(max-width:480px){#person138 :is(.jump138,.blank138){margin-inline:8px;padding:12px}#person138 .profile138:not(#kapi138) .face138{height:80px;width:80px;margin-top:-40px}}
+#wall article.ghost138>:is(.ava,.commentFace138,.author138,.follow138),#wall article.ghost138>small>.mentionLink138,.ghost138>.original138,.ghost138>.original138 *{display:none!important}
+#wall .spirit138{float:left;width:42px;height:42px;margin:0 12px 0 0;border-radius:50%;display:block}
+#wall article article>.spirit138{position:absolute;left:5px;top:5px;width:32px;height:32px}
+.ghostLabel138{font-weight:800;color:#c4cbdf;overflow-wrap:anywhere}
+.reelBar138 .ghostLabel138 img{width:26px;height:26px;vertical-align:middle;margin-right:6px}
+.profile138.ghost138>:not(.cover138,.ghostLabel138),#person138 section:has(.profile138.ghost138)>button{display:none!important}
+.profile138.ghost138{background:#152236;border:1px solid #35445c;border-radius:18px;overflow:hidden}
+.profile138.ghost138 .cover138{filter:grayscale(.8) brightness(.68);border-radius:0}
+.profile138 .ghostLabel138{display:block;padding:18px 14px 32px;text-align:center;color:#edf1fd;font-size:21px;letter-spacing:-.5px}
+.profile138 .ghostLabel138 p{font-size:14px;font-weight:500;line-height:1.55;color:#b5c2d6;margin:10px auto 0;max-width:34ch;letter-spacing:0}
+#wall article>.ghostLabel138,#wall .spirit138{cursor:pointer}
+#wall article>.ghostLabel138:hover{color:#ffa47d}
+.profile138 .ghostLabel138 img{display:block;margin:-62px auto 14px;width:88px;border:4px solid #152236;border-radius:50%;position:relative}
+</style>
+<script>
+(()=>{
+ const label='Забаненный пользователь'
+ const ghost='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#384561"/><path fill="#edf1ff" d="M14 48V29a18 18 0 0 1 36 0v19q0 6-5 3l-6-5-7 6-7-6-6 5q-5 3-5-3"/><g fill="#384561"><ellipse cx="25" cy="29" rx="3" ry="4.5"/><ellipse cx="39" cy="29" rx="3" ry="4.5"/><ellipse cx="32" cy="38" rx="3" ry="3.5"/></g></svg>')
+ const cache=new Map()
+ let banned=new Set()
+ function hash(name){
+ if(!cache.has(name))cache.set(name,crypto.subtle.digest('SHA-256',new TextEncoder().encode('@'+name.toLowerCase())).then(b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('')))
+ return cache.get(name)
+ }
+ function image(){const i=new Image();i.alt='';i.src=ghost;i.className='spirit138';return i}
+ async function paint(el){
+ const name=el.dataset.author||el.dataset.maskName
+ if(!name)return
+ const key=await hash(name)
+ if(!el.isConnected||name!==(el.dataset.author||el.dataset.maskName))return
+ const on=banned.has(key)
+ if(on===el.classList.contains('ghost138'))return
+ el.classList.toggle('ghost138',on)
+ const stamp=el.querySelector(':scope > small > .mentionLink138')?.nextSibling
+ if(stamp?.nodeType===3){if(on){stamp.saved138=stamp.nodeValue;stamp.nodeValue=stamp.nodeValue.replace(/^\s*·\s*/,'')}else if(stamp.saved138)stamp.nodeValue=stamp.saved138}
+ if(!on){el.querySelectorAll(':scope > .ghostLabel138,:scope > .spirit138').forEach(e=>e.remove());return}
+ const tag=document.createElement('span');tag.className='ghostLabel138';tag.textContent=label
+ if(el.matches('article')){
+ const icon=image(),author=el.querySelector(':scope > .author138')
+ tag.tabIndex=0;tag.setAttribute('role','button')
+ tag.onclick=icon.onclick=()=>author?.click()
+ tag.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();tag.click()}}
+ el.prepend(icon);author?.before(tag)
+ }
+ else{
+ tag.prepend(image())
+ if(el.matches('.profile138')){
+ const note=document.createElement('p');note.textContent='Профиль недоступен, пока действует блокировка.';tag.append(note)
+ }
+ el.append(tag)
+ }
+ }
+ async function update(){
+ await Promise.all([...document.querySelectorAll('article[data-author],[data-mask-name]')].map(paint))
+ for(const t of document.querySelectorAll('.replyTarget')){
+ const dest=[...t.parentElement.parentElement.querySelectorAll('article[data-cid]')].find(d=>d.dataset.cid===t.parentElement.record?.fields.replyTo?.stringValue)
+ if(!dest)continue
+ const target='→ '+(dest.classList.contains('ghost138')?label:t.parentElement.record.fields.replyName.stringValue)
+ if(t.textContent!==target)t.textContent=target
+ }
+ }
+ let timer
+ const refresh=()=>{clearTimeout(timer);timer=setTimeout(update,30)}
+ window.maskStart138=async()=>{
+ const observer=new MutationObserver(refresh)
+ observer.observe(document.querySelector('.layout'),{childList:true,subtree:true,attributes:true,attributeFilter:['data-mask-name']})
+ refresh()
+ const connect=async()=>{
+ try{
+ const {fs,db}=await db138()
+ fs.onSnapshot(fs.doc(db,'moderation/masks'),snap=>{
+ banned=new Set((snap.data()?.hashes||'').split(','));refresh()
+ },()=>setTimeout(connect,60000))
+ }catch{setTimeout(connect,60000)}
+ }
+ connect()
+ }
+})()
+</script>
+</head><body><div class="layout"><header></header><main><div class="opening138"><span role="status">138 · Загружаем сайт…</span></div></main><aside></aside></div><dialog></dialog><link rel="stylesheet" href="wall.css?v=12"><style>
 #person138.cinema138:has(.clipCard138){padding:32px 0;box-sizing:border-box}
 .clipCard138{width:min(100%,max(270px,calc((100dvh - 168px)*.5625)));box-sizing:border-box;margin:0 auto;border:1px solid #34465c;background:#111e30;box-shadow:0 16px 44px #03091366;border-radius:22px;overflow:hidden}
 .clipCard138 .reel138{width:100%;border-radius:0;max-height:max(220px,calc(100dvh - 168px))}
@@ -87,6 +184,10 @@ function watchBan138(){
 .clipCard138{width:min(100%,max(280px,calc((100dvh - 250px)*.5625)))}
 .clipCard138 .reel138{max-height:max(190px,calc(100dvh - 250px - env(safe-area-inset-bottom)))}
 .clipCard138 .reelBar138{gap:4px;padding:9px}}
+#pauseMode138{position:relative;z-index:4;box-sizing:border-box;background:#31231f;color:#ffe8d9;border-bottom:1px solid #89543e;padding:11px 16px;font:600 14px/1.5 Manrope,system-ui;text-align:center}
+#pauseMode138 b{color:#ff9a68;font-weight:800}
+#pauseMode138 b:before{content:'Ⅱ';display:inline-block;font-weight:900;margin-right:9px}
+@media(max-width:620px){#pauseMode138 span{display:block}#pauseMode138{font-size:13px;padding:8px}}
 .break138{display:grid;place-items:center;min-height:100vh;min-height:100dvh;width:100%;box-sizing:border-box;margin:0;padding:24px 16px;color:#f1f5fc;text-align:center}
 .break138 section{box-sizing:border-box;width:min(100%,560px);min-width:0;padding:clamp(26px,5vw,44px) clamp(18px,5vw,38px);border:1px solid #40546b;border-radius:24px;background:linear-gradient(#172336aa,#111d30 62%),url(dusk.webp) center top/cover;box-shadow:0 20px 80px #03081250}
 .break138 img{display:block;margin:auto;width:76px;border-radius:18px}
@@ -136,7 +237,7 @@ window.names138=(body,info,author,username)=>{
  dialog.replaceChildren(panel,close);dialog.showModal()
  try{
  const query={from:[{collectionId:'publicPosts'}],where:{fieldFilter:{field:{fieldPath:'username'},op:'EQUAL',value:{stringValue:key}}},limit:1}
- const r=await fetch(root.slice(0,-1)+':runQuery',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({structuredQuery:query})})
+ const r=await window.siteFetch138(root.slice(0,-1)+':runQuery',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({structuredQuery:query})})
  if(!r.ok)throw Error()
  const post=(await r.json())[0]?.document
  if(!panel.isConnected||!dialog.open)return
@@ -243,7 +344,7 @@ window.guardVoice138=(form,stop,dispose)=>{
 }
 window.send138=async(root,name,fields,token)=>{
  const make=(name,fields)=>({update:{name,fields},currentDocument:{exists:false},updateTransforms:[{fieldPath:'createdAt',setToServerValue:'REQUEST_TIME'}]})
- const send=writes=>fetch(root.slice(0,-1)+':commit',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({writes})})
+ const send=writes=>window.siteFetch138(root.slice(0,-1)+':commit',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({writes})})
  const original=make(name,fields)
  if(name.includes("/publicPosts/kapi_")||fields.replyTo?.stringValue?.startsWith("kapi_")||/(^|[^a-z0-9_.@])@kapi(?![a-z0-9_])/i.test(fields.text.stringValue)){
  const [post,,comment='']=name.split('/publicPosts/')[1].split('/')
@@ -255,7 +356,7 @@ window.send138=async(root,name,fields,token)=>{
 }
 let kapiData
 function getKapi138(root){
- if(!kapiData)kapiData=fetch(root+'bots/kapi',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)
+ if(!kapiData)kapiData=window.siteFetch138(root+'bots/kapi',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)
  return kapiData
 }
 window.botMarks138=(el,root,badge)=>{
@@ -283,10 +384,97 @@ window.loadKapi138=(panel,root,badge138)=>{
 }
 let running=false,unsubscribe,retry
 const content=document.querySelector('.layout')
+const workerOrigin='https://squad138-auth.sk2963sksk.workers.dev'
+let ownerUid=null
+let gateVersion=0,gatePopup,gateTimer
+async function gateAuth(){
+ const [app,mod]=await Promise.all([import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js')])
+ const service=mod.getAuth(app.initializeApp({projectId:'server-934a3',apiKey:'AIzaSyBn03wqvx5SC1OnT2THhjDwLWlkJgpaDk8'},'login138'))
+ await service.authStateReady()
+ return {service,mod}
+}
+function ownerBanner(){
+ if(document.getElementById('pauseMode138'))return
+ const bar=document.createElement('div')
+ bar.id='pauseMode138';bar.role='status'
+ bar.innerHTML='<b>Включён PAUSE мод.</b> <span>Вы имеете доступ ко всему сайту.</span>'
+ document.body.prepend(bar)
+}
+window.siteFetch138=async(input,options={})=>{
+ if(!window.ownerAuth138||typeof input!=='string'||!input.startsWith('https://firestore.googleapis.com/v1/projects/server-934a3/databases/(default)/documents'))return fetch(input,options)
+ const account=window.ownerAuth138.currentUser
+ if(account?.uid!==ownerUid)throw Error('owner session ended')
+ const headers=new Headers(options.headers)
+ if(!headers.has('Authorization'))headers.set('Authorization','Bearer '+await account.getIdToken())
+ return fetch(input,{...options,headers,redirect:'error'})
+}
+window.addEventListener('message',async e=>{
+ if(!gatePopup||gatePopup!==e.source||e.origin!==workerOrigin||typeof e.data?.squad138!=='string')return
+ gatePopup=null
+ const button=document.getElementById('gateLogin138')
+ if(!button)return
+ try{
+ const {service,mod}=await gateAuth()
+ const result=await mod.signInWithCustomToken(service,e.data.squad138)
+ sessionStorage.removeItem('squad138:firebase:v1')
+ localStorage.setItem('138:stay:v1','1')
+ location.reload()
+ }catch{button.textContent='Повторить вход через Discord'}
+})
+async function handleWall(wall){
+ const version=++gateVersion
+ clearTimeout(gateTimer)
+ if(wall?.paused===false){
+ if(window.ownerAuth138){location.reload();return}
+ start();return
+ }
+ if(wall?.paused!==true){pause(true);return}
+ try{
+ const {service,mod}=await gateAuth()
+ if(version!==gateVersion)return
+ const account=service.currentUser
+ if(account){
+ let token=await account.getIdToken()
+ if((await account.getIdTokenResult()).claims.memberUntil<Date.now()+90000){
+ const renew=await fetch(workerOrigin+'/renew',{method:'POST',headers:{Authorization:'Bearer '+token},redirect:'error',signal:AbortSignal.timeout(8000)})
+ if(!renew.ok)throw Error()
+ const next=await renew.json()
+ const result=await mod.signInWithCustomToken(service,next.token)
+ token=await result.user.getIdToken()
+ }
+ const access=await fetch('https://firestore.googleapis.com/v1/projects/server-934a3/databases/(default)/documents/ownerGate/check',{headers:{Authorization:'Bearer '+token},cache:'no-store',redirect:'error'})
+ if((!access.ok&&access.status!==404)||service.currentUser?.uid!==account.uid)throw Error()
+ const claims=(await service.currentUser.getIdTokenResult()).claims
+ if(!(claims.memberUntil>Date.now())||claims.guildId!=='1571680199014219918')throw Error()
+ if(version!==gateVersion)return
+ if(running&&!window.ownerAuth138){location.reload();return}
+ if(!window.ownerAuth138){
+ ownerUid=account.uid
+ window.ownerAuth138=service
+ mod.onAuthStateChanged(service,u=>{if(u?.uid!==ownerUid)location.reload()})
+ }
+ ownerBanner();start()
+ gateTimer=setTimeout(()=>handleWall(wall),Math.min(60000,Math.max(5000,claims.memberUntil-Date.now()-60000)))
+ return
+ }
+ }catch{}
+ if(version===gateVersion){
+ pause(false,wall.message)
+ gateTimer=setTimeout(()=>handleWall(wall),60000)
+ }
+}
+
 function pause(error=false,message){
  if(running){location.reload();return}
  content.className='break138'
  content.innerHTML='<section><img src="138.svg?v=ny" alt="138"><small>138 / ТЕХРАБОТЫ</small><h1>Сайт временно выключен</h1><p></p><a href="https://discord.gg/nDbmAqg73c" rel="noopener noreferrer" target="_blank">Открыть Discord ↗</a><div><a href="rules.html" style="background:none;color:#ffad86;padding:8px">Правила сайта ↗</a></div></section>'
+ if(!error){
+ const gate=document.createElement('button')
+ gate.id='gateLogin138';gate.textContent='Войти через Discord'
+ gate.style.cssText='margin:10px auto 0;color:#bfcbdb;font-size:13px'
+ gate.onclick=()=>{gatePopup=window.open(workerOrigin+'/login','_blank','popup,width=520,height=730')}
+ content.querySelector('section').append(gate)
+ }
  const reason=typeof message==='string'?message.trim():''
  const paragraph=content.querySelector('p')
  if(reason){paragraph.style.whiteSpace='pre-line';paragraph.style.overflowWrap='anywhere'}
@@ -296,7 +484,8 @@ function start(){
  if(running)return
  if(content.className==='break138'){location.reload();return}
  running=true
- const s=document.createElement('script');s.src='guest.js?v=wall37';s.onload=()=>{
+ const s=document.createElement('script');s.src='guest.js?v=wall38';s.onload=()=>{
+ window.maskStart138()
  const button=document.createElement('button')
  button.setAttribute('aria-label','Правила')
  button.title='Правила'
@@ -317,8 +506,7 @@ async function status138(){
  if(snap.metadata.fromCache)return
  clearTimeout(retry)
  const wall=snap.data()
- if(wall?.paused!==false)pause(false,wall?.paused===true?wall.message:undefined)
- else start()
+ handleWall(wall)
  },fail)
  }catch{fail()}
 }

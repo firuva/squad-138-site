@@ -10,7 +10,7 @@ layout.innerHTML=`<header><a class="logo" href="./" aria-label="138"><svg viewBo
 <main><div class="walltitle"><h1>Стена</h1><button id="reload">Обновить</button></div>
 <section id="welcome"><small>DISCORD / 138</small><h2>С Новым годом!</h2><p>Собирай пати, заходи в голосовой.<br>Встречаем 2027 вместе!</p><div id="join138" hidden><a href="https://discord.gg/nDbmAqg73c" target="_blank" rel="noopener noreferrer">Присоединиться в Discord ↗</a><p>После вступления вернись сюда и войди на сайт.</p></div></section>
 <section id="auth"></section><div class="walltitle"><b>Публикации</b><small>Сначала новые</small></div><div id="wall" aria-live="polite"></div></main>
-<aside><h2>Мой профиль</h2><section id="identity"></section><h2>О скваде</h2><section class="aboutcard"><b>Как появился 138</b><p>Всё началось больше года назад со Stream Position. Мы мечтали о сервере, где заходишь в голосовой на пять минут, а остаёшься на весь вечер. Просто потому, что вокруг свои.</p><p>Сейчас в Stream Position тихо, но с этой идеей мы не расстались. Долго, шаг за шагом, мы обустраивали новый дом для сквада.</p><p><strong>29 ноября 2026 года</strong> мы открыли сервер 138.</p></section></aside>`
+<aside><h2>Мой профиль</h2><section id="identity"></section></aside><template id="aboutContent138"><section class="aboutcard"><b>Как появился 138</b><p>Всё началось больше года назад со Stream Position. Мы мечтали о сервере, где заходишь в голосовой на пять минут, а остаёшься на весь вечер. Просто потому, что вокруг свои.</p><p>Сейчас в Stream Position тихо, но с этой идеей мы не расстались. Долго, шаг за шагом, мы обустраивали новый дом для сквада.</p><p><strong>29 ноября 2026 года</strong> мы открыли сервер 138.</p></section></template>`
 const by=id=>document.getElementById(id)
 const dialog=document.querySelector('dialog')
 let verified138=new Set()
@@ -25,7 +25,7 @@ function badge138(el,name,member=el.dataset.member==='yes'){
 }
 async function verification138(){
  try{
- const r=await fetch(root+'verifedusers/username',{cache:'no-store'})
+ const r=await window.siteFetch138(root+'verifedusers/username',{cache:'no-store'})
  const fields=r.ok?(await r.json()).fields||{}:{}
  verified138=new Set(Object.keys(fields).filter(k=>fields[k]?.booleanValue===true))
  }catch{verified138.clear()}
@@ -52,7 +52,7 @@ function showProfile(target,person=user||remembered){
  target.replaceChildren()
  target.classList.remove('guestCard138')
  if(!person)return guestCard138(target)
- const card=document.createElement('div');card.className='profile138'
+ const card=document.createElement('div');card.className='profile138';card.dataset.maskName=person.username
  const cover=document.createElement('div');cover.className='cover138';cover.textContent='138.'
  const avatar=document.createElement('div');avatar.className='face138'
  if(person?.avatar?.startsWith('https://cdn.discordapp.com/')){
@@ -70,18 +70,23 @@ function showProfile(target,person=user||remembered){
  const replies=[...document.querySelectorAll('#wall article article')].filter(n=>n.dataset.author===person.username)
  const media=mine.filter(n=>n.dataset.media)
  const tabs=document.createElement('div'),list=document.createElement('div'),hint=document.createElement('small')
- hint.textContent='По загруженным публикациям и комментариям'
+ hint.textContent='Из загруженных записей на стене'
  tabs.className='ptabs138'
  function choose(button,posts){
  for(const el of tabs.children)el.classList.toggle('selected',el===button)
- list.replaceChildren()
+ list.querySelectorAll('audio,video').forEach(v=>v.pause());list.replaceChildren()
  for(const post of posts){
- const jump=btn('',()=>{back138();filtered=false;applyFeed();post.closest('#wall > article').querySelector('.thread138[aria-expanded=false]')?.click();post.scrollIntoView({block:'center',behavior:'smooth'})})
- const caption=document.createElement('small');caption.textContent=post.querySelector('small').textContent
- const body=document.createElement('p');body.textContent=post.querySelector('p').textContent||post.dataset.media||'Вложение'
+ const jump=document.createElement('div')
+ const go=btn('На стену ↗',()=>{back138();filtered=false;applyFeed();post.closest('#wall > article').querySelector('.thread138[aria-expanded=false]')?.click();post.scrollIntoView({block:'center',behavior:'smooth'})})
+ go.className='jumpGo138'
+ const caption=document.createElement('small')
+ caption.textContent=new Date(post.record.fields.createdAt.timestampValue).toLocaleString('ru',{dateStyle:'medium',timeStyle:'short'})
+ const body=document.createElement('p');body.textContent=post.record.fields.text.stringValue
  const title=document.createElement('b');title.textContent=person.displayName
  badge138(title,person.username,!!person.member)
- jump.append(title,caption,body)
+ jump.append(go,title,caption,body)
+ readAttachment(body)
+ window.names138(body)
  jump.className='jump138';list.append(jump)
  }
  if(!posts.length){list.className='blank138';list.textContent='Здесь пока нет записей'}else list.className=''
@@ -101,7 +106,7 @@ function back138(){
  stopClips()
  if(page138.hidden)return
  if(['#profile','#kapi'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search)
- page138.hidden=true;page138.replaceChildren();main138.hidden=false
+ page138.querySelectorAll('audio,video').forEach(v=>v.pause());page138.hidden=true;page138.replaceChildren();main138.hidden=false
  by('home').classList.add('active');by('me').classList.remove('active')
  window.scrollTo(0,offset138)
 }
@@ -139,7 +144,7 @@ function openPanel(profile,person=user||remembered){
  }
  dialog.replaceChildren(btn('Закрыть',()=>dialog.close()))
  const panel=document.createElement('section')
- panel.append(document.querySelector('.aboutcard').cloneNode(true),btn('Капи · ИИ-помощник 138 ↗',kapi138))
+ panel.append(by('aboutContent138').content.cloneNode(true),btn('Капи · ИИ-помощник 138 ↗',kapi138))
  dialog.append(panel);dialog.showModal()
 }
 by('about').onclick=()=>openPanel(false)
@@ -177,13 +182,13 @@ function postMenu(post,item,info,body){
  if(!remove&&text===original)return dialog.close()
  save.disabled=true
  try{
- const latest=await fetch(root+'publicPosts/'+post.name.split('/').pop(),{cache:'no-store'})
+ const latest=await window.siteFetch138(root+'publicPosts/'+post.name.split('/').pop(),{cache:'no-store'})
  if(!latest.ok)throw Error()
  const before=await latest.json()
  if(before.fields.text.stringValue!==original){error.textContent='Пост изменился. Открой меню заново.';return}
  const currentDocument={updateTime:before.updateTime}
  const write=remove?{delete:post.name,currentDocument}:{currentDocument,update:{name:post.name,fields:{text:{stringValue:text}}},updateMask:{fieldPaths:['text']},updateTransforms:[{fieldPath:'editedAt',setToServerValue:'REQUEST_TIME'}]}
- const r=await fetch(root.slice(0,-1)+':commit',{method:'POST',headers:headers138(),body:JSON.stringify({writes:[write]})})
+ const r=await window.siteFetch138(root.slice(0,-1)+':commit',{method:'POST',headers:headers138(),body:JSON.stringify({writes:[write]})})
  if(!r.ok){error.textContent=[400,409,412].includes(r.status)?'Пост изменился. Обнови стену и попробуй снова.':'Не удалось сохранить. Проверь вход и права.';return}
  const result=(await r.json()).writeResults[0]
  if(remove){item.remove();prune138();pages.clear();if(!wall.querySelector('article'))by('reload').click()}
@@ -250,7 +255,7 @@ async function db138(){
  if(!streamSDK138)streamSDK138=Promise.all([
  import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),
  import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js')
- ]).then(([app,fs])=>({fs,db:fs.getFirestore(app.initializeApp({projectId:'server-934a3'},'wall138'))}))
+ ]).then(([app,fs])=>({fs,db:fs.getFirestore(window.ownerAuth138?.app||app.initializeApp({projectId:'server-934a3'},'wall138'))}))
  return streamSDK138
 }
 function unwatch138(box){
@@ -423,7 +428,7 @@ async function load(box,path,token=''){
  const query=new URLSearchParams({pageSize:'10',orderBy:path==='publicPosts'?'createdAt desc':'createdAt asc'})
  if(token)query.set('pageToken',token)
  try{
- const res=await fetch(root+path+'?'+query.toString().replaceAll('+','%20'))
+ const res=await window.siteFetch138(root+path+'?'+query.toString().replaceAll('+','%20'))
  if(!res.ok)throw Error(String(res.status))
  const data=await res.json()
  if(box===wall&&status.isConnected){if(!token)pages.clear();pages.set(token,data)}
@@ -650,7 +655,7 @@ async function checkNews(){
  checking=true
  const owner=account
  try{
- const res=await fetch(root.slice(0,-1)+':runQuery',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({structuredQuery:{from:[{collectionId:'publicPosts'}],select:{fields:[{fieldPath:'username'},{fieldPath:'createdAt'}]},where:{fieldFilter:{field:{fieldPath:'createdAt'},op:'GREATER_THAN',value:{timestampValue:since}}},orderBy:[{field:{fieldPath:'createdAt'},direction:'ASCENDING'}],limit:30}})})
+ const res=await window.siteFetch138(root.slice(0,-1)+':runQuery',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({structuredQuery:{from:[{collectionId:'publicPosts'}],select:{fields:[{fieldPath:'username'},{fieldPath:'createdAt'}]},where:{fieldFilter:{field:{fieldPath:'createdAt'},op:'GREATER_THAN',value:{timestampValue:since}}},orderBy:[{field:{fieldPath:'createdAt'},direction:'ASCENDING'}],limit:30}})})
  if(!res.ok)return
  const rows=await res.json()
  if(owner!==account)return
@@ -931,7 +936,7 @@ async function restoreLikes(){
  likes=null;paintLikes()
  if(!u)return
  try{
- const r=await fetch(root+'privateLikes/'+encodeURIComponent(u.sub),{headers:headers138()})
+ const r=await window.siteFetch138(root+'privateLikes/'+encodeURIComponent(u.sub),{headers:headers138()})
  const d=r.ok?await r.json():r.status===404?{}:null
  if(user===u){likes=d;paintLikes()}
  }catch{}
@@ -954,7 +959,7 @@ function heart(post){
  const writes=[
  {transform:{document:post.name,fieldTransforms:[{fieldPath:'likes',increment:{integerValue:String(delta)}}]}},
  {update:{name:root.split('/v1/')[1]+'privateLikes/'+u.sub,fields},currentDocument:likes.updateTime?{updateTime:likes.updateTime}:{exists:false}}]
- const r=await fetch(root.slice(0,-1)+':commit',{method:'POST',headers:headers138(),body:JSON.stringify({writes})})
+ const r=await window.siteFetch138(root.slice(0,-1)+':commit',{method:'POST',headers:headers138(),body:JSON.stringify({writes})})
  if(!r.ok)throw Error()
  const [a,c]=(await r.json()).writeResults
  if(user===u)likes={fields,updateTime:c.updateTime}
@@ -990,7 +995,7 @@ by('videos').onclick=async()=>{
  do{
  let page=pages.get(token)
  if(!page){
- const r=await fetch(root+'publicPosts?pageSize=10&orderBy=createdAt%20desc'+(token?'&pageToken='+encodeURIComponent(token):''),{signal})
+ const r=await window.siteFetch138(root+'publicPosts?pageSize=10&orderBy=createdAt%20desc'+(token?'&pageToken='+encodeURIComponent(token):''),{signal})
  if(!r.ok)throw Error()
  page=await r.json();pages.set(token,page)
  }
@@ -1036,10 +1041,10 @@ by('videos').onclick=async()=>{
  const author=document.createElement('b'),count=document.createElement('span')
  author.textContent='@'+post.fields.username.stringValue
  count.textContent=(index+1)+' / '+list.length
- info.append(author,count)
+ const holder=document.createElement('span');holder.dataset.maskName=post.fields.username.stringValue;author.className='original138';holder.append(author);info.append(holder,count)
  if(caption){const desc=document.createElement('p');desc.textContent=caption;info.append(desc)}
  const uid=authorUid138(post.fields)
- if(uid)current138(uid,post.name.split('/publicPosts/')[1]).then(p=>{if(p&&info.isConnected)author.textContent='@'+p.username})
+ if(uid)current138(uid,post.name.split('/publicPosts/')[1]).then(p=>{if(p&&info.isConnected){author.textContent='@'+p.username;holder.dataset.maskName=p.username}})
  bar.replaceChildren(info,heart(post))
  if(list.length>1)for(const [label,step,title] of [['↑',-1,'Предыдущее видео'],['↓',1,'Следующее видео']]){
  const button=btn(label,()=>show(step));button.setAttribute('aria-label',title);button.title=title;bar.append(button)
