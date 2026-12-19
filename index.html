@@ -146,11 +146,18 @@ window.replyUI138=(item,author,post,btn,signed)=>{
  })
  answer.className='replyAction';item.append(answer)
 }
+window.guardVoice138=(form,stop,dispose)=>{
+ const watcher=new MutationObserver(()=>{
+ if(!form.isConnected){watcher.disconnect();dispose()}
+ else if(form.closest('[hidden]'))stop()
+ })
+ watcher.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']})
+}
 window.send138=async(root,name,fields,token)=>{
  const make=(name,fields)=>({update:{name,fields},currentDocument:{exists:false},updateTransforms:[{fieldPath:'createdAt',setToServerValue:'REQUEST_TIME'}]})
  const send=writes=>fetch(root.slice(0,-1)+':commit',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({writes})})
  const original=make(name,fields)
- if(fields.replyTo?.stringValue?.startsWith("kapi_")||/(^|[^a-z0-9_.@])@kapi(?![a-z0-9_])/i.test(fields.text.stringValue)){
+ if(name.includes("/publicPosts/kapi_")||fields.replyTo?.stringValue?.startsWith("kapi_")||/(^|[^a-z0-9_.@])@kapi(?![a-z0-9_])/i.test(fields.text.stringValue)){
  const [post,,comment='']=name.split('/publicPosts/')[1].split('/')
  const ping=make(root.split('/v1/')[1]+'kapiMentions/'+(comment||post),{post:{stringValue:post},comment:{stringValue:comment}})
  const r=await send([original,ping])
@@ -198,7 +205,7 @@ function start(){
  if(running)return
  if(content.className==='break138'){location.reload();return}
  running=true
- const s=document.createElement('script');s.src='guest.js?v=wall35';document.body.append(s)
+ const s=document.createElement('script');s.src='guest.js?v=wall36';document.body.append(s)
 }
 async function status138(){
  clearTimeout(retry)

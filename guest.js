@@ -386,7 +386,7 @@ function article138(post,person,path){
  const author=btn(name.textContent,()=>bot?kapi138():openPanel(true,{member:!!person,username:f.username.stringValue,displayName:f.displayName.stringValue,avatar:f.avatar?.stringValue}))
  author.className='author138';if(bot)window.botMarks138(author,root,badge138);else{badge138(author,f.username.stringValue,!!person);followControl(item,f.username.stringValue)}item.append(author,info,body)
  if(bot&&path==='publicPosts')window.authorFace138(item,author,post,btn,true)
- if(path==='publicPosts')readAttachment(body)
+ if(path==='publicPosts'||/(?:^|\n)\[138:voice\] https:\/\/ik\.imagekit\.io\/ou4xdmnua\/squad138\//.test(body.textContent))readAttachment(body)
  if(path==='publicPosts'){
  const replies=document.createElement('div')
  replies.hidden=true
@@ -790,7 +790,7 @@ function readAttachment(body){
  play.type='button';body.append(play)
 }
 let cancelMedia=()=>{}
-function attachments(form,msg){
+function attachments(form,msg,voiceOnly=false){
  const bar=document.createElement('div'),preview=document.createElement('div'),file=document.createElement('input')
  bar.className='tools138';file.type='file';file.hidden=true
  let kind='',blob=null,link='',local='',rec=null,stream=null,timer,busy=false,dead=false
@@ -808,7 +808,7 @@ function attachments(form,msg){
  if(local){attachView(preview,type,local)}else preview.textContent='Ссылка: '+new URL(url).hostname
  const remove=btn('Убрать вложение',clear);remove.type='button';preview.append(remove)
  }
- for(const [k,accept,icon] of [['image','image/jpeg,image/png,image/webp,image/gif','image'],['video','video/mp4,video/webm','video'],['audio','audio/*','headphones']]){
+ if(!voiceOnly)for(const [k,accept,icon] of [['image','image/jpeg,image/png,image/webp,image/gif','image'],['video','video/mp4,video/webm','video'],['audio','audio/*','headphones']]){
  tool(mediaTypes[k],icon,()=>{file.accept=accept;file.onchange=()=>{
  const f=file.files[0];if(!f)return
  if(!f.type.startsWith(k+'/')||f.size>25000000){msg.textContent='Проверь формат. Максимум 25 МБ.';return}
@@ -823,15 +823,16 @@ function attachments(form,msg){
  try{
  if(!window.MediaRecorder)throw Error()
  stream=await navigator.mediaDevices.getUserMedia({audio:true})
- if(dead){stop();return}
+ if(dead||!form.isConnected||form.closest('[hidden]')){stop();busy=false;return}
  const chunks=[];rec=new MediaRecorder(stream)
  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
  rec.onstop=()=>{busy=false;mic.textContent='🎙 Голосовое';if(!dead&&chunks.length)show('voice',new Blob(chunks,{type:rec.mimeType}))}
  rec.start();mic.textContent='■ Стоп · до 2 мин';timer=setTimeout(stop,120000)
  }catch{stop();busy=false;msg.textContent='Проверь доступ к микрофону и поддержку записи.'}
  })
- cancelMedia=()=>{dead=true;stop();clear()}
- tool('Ссылка','link',()=>{
+ const dispose=()=>{dead=true;stop();clear()}
+ if(voiceOnly)window.guardVoice138(form,stop,dispose);else cancelMedia=dispose
+ if(!voiceOnly)tool('Ссылка','link',()=>{
  const url=safeLink(prompt('Прямая HTTPS-ссылка на фото, видео или аудио'))
  if(!url){msg.textContent='Нужна прямая ссылка HTTPS.';return}
  const type=/\.(mp4|webm|mov)$/i.test(new URL(url).pathname)?'video':/\.(mp3|m4a|wav|ogg|opus|aac)$/i.test(new URL(url).pathname)?'audio':'image'
@@ -869,6 +870,7 @@ function attachments(form,msg){
  }
  if(link&&!blob&&!confirm('Ссылка станет публичной. Не публикуй ссылки с личным доступом. Продолжить?'))throw Error('Публикация отменена.')
  const result=link?(text+'\n[138:'+kind+'] '+link).trim():text
+ if(voiceOnly&&result.length>500)throw Error('Сократи подпись: вместе со ссылкой максимум 500 символов.')
  if(result.length>2000)throw Error('Сократи текст: вместе со ссылкой максимум 2000 символов.')
  return {text:result,clear}
  }
@@ -882,7 +884,7 @@ function composer(box,path){
  area.placeholder=path==='publicPosts'?'Что нового?':'Твой комментарий'
  const submit=btn(path==='publicPosts'?'Опубликовать':'Ответить',null)
  submit.className="primary";form.append(area)
- const prepare=path==='publicPosts'?attachments(form,msg):async text=>({text,clear:()=>{}})
+ const prepare=attachments(form,msg,path!=='publicPosts')
  form.append(submit,msg);box.append(form)
  form.onsubmit=async ev=>{
  ev.preventDefault()
