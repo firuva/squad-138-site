@@ -345,13 +345,13 @@ function attachments(form,msg){
  function show(type,data,url=''){
  clear();kind=type;blob=data;link=url
  if(data)local=URL.createObjectURL(data)
- if(local)attachView(preview,type,local);else preview.textContent='Ссылка: '+new URL(url).hostname
+ if(local){attachView(preview,type,local);const note=document.createElement('small');note.textContent='При публикации файл отправится в ImageKit и будет доступен всем по ссылке.';preview.append(note)}else preview.textContent='Ссылка: '+new URL(url).hostname
  const remove=btn('Убрать вложение',clear);remove.type='button';preview.append(remove)
  }
  for(const [k,accept,icon] of [['image','image/jpeg,image/png,image/webp,image/gif','image'],['video','video/mp4,video/webm','video'],['audio','audio/*','headphones']]){
  tool(mediaTypes[k],icon,()=>{file.accept=accept;file.onchange=()=>{
  const f=file.files[0];if(!f)return
- if(!f.type.startsWith(k+'/')||f.size>25*1024**2){msg.textContent='Проверь формат. Максимум 25 МБ.';return}
+ if(!f.type.startsWith(k+'/')||f.size>25000000){msg.textContent='Проверь формат. Максимум 25 МБ.';return}
  show(k,f)
  };file.click()})
  }
@@ -377,26 +377,31 @@ function attachments(form,msg){
  const type=/\.(mp4|webm|mov)$/i.test(new URL(url).pathname)?'video':/\.(mp3|m4a|wav|ogg|opus|aac)$/i.test(new URL(url).pathname)?'audio':'image'
  show(type,null,url)
  })
- const config=document.createElement('details')
- config.className='media-tools'
- config.innerHTML='<summary>Загрузка файлов · Cloudinary</summary><small>Для файлов и записи голоса нужен Cloudinary. При публикации файл станет общедоступным. Для прямых ссылок настройка не нужна.</small><input aria-label="Cloud name" placeholder="Cloud name"><input aria-label="Unsigned preset" placeholder="Unsigned upload preset">'
- const [cloud,preset]=config.querySelectorAll('input')
- try{[cloud.value,preset.value]=JSON.parse(localStorage.cloud138||'["",""]')}catch{}
- form.append(bar,file,preview,config)
+ form.append(bar,file,preview)
  return async text=>{
  if(busy)throw Error('Сначала останови запись.')
  if(blob&&!link){
- if(!/^[\w-]+$/.test(cloud.value)||!preset.value.trim()){config.open=true;throw Error('Укажи настройки Cloudinary или добавь прямую ссылку.')}
- if(!confirm('Файл будет доступен всем по ссылке в Cloudinary ('+cloud.value+'). Даже если пост не сохранится, файл может остаться там. Загрузить?'))throw Error('Загрузка отменена.')
- const data=new FormData();data.append('file',blob,blob.name||('voice.'+(blob.type.includes('mp4')?'m4a':'webm')));data.append('upload_preset',preset.value.trim())
- msg.textContent='Загружаю вложение…'
+ if(!blob.size||blob.size>25000000)throw Error('Выбери непустой файл до 25 МБ.')
  const current=blob
- const res=await fetch('https://api.cloudinary.com/v1_1/'+cloud.value+'/'+(kind==='image'?'image':'video')+'/upload',{method:'POST',body:data})
- if(!res.ok)throw Error('Cloudinary отклонил файл. Проверь размер и preset.')
- const url=safeLink((await res.json()).secure_url)
- if(!url||current!==blob||dead)throw Error('Вложение изменилось. Повтори публикацию.')
+ const mime=blob.type.split(';')[0].trim().toLowerCase()
+ msg.textContent='Проверяю доступ…'
+ const grant=await fetch(worker+'/media-grant?type='+encodeURIComponent(mime),{method:'POST',headers:{Authorization:'Bearer '+user.idToken},redirect:'error'})
+ if([404,405,503].includes(grant.status))throw Error('Хранилище ещё не подключено. Файл не отправлен.')
+ if(grant.status===415)throw Error('Формат не поддерживается. Попробуй MP4, WebM, MP3, JPEG или PNG.')
+ if(grant.status===401||grant.status===403)throw Error('Загрузка недоступна. Проверь вход и разрешение на публикацию.')
+ if(!grant.ok)throw Error('Не удалось подтвердить загрузку. Попробуй позже.')
+ const {params,token}=await grant.json()
+ if(!token||!params?.fileName||dead||current!==blob)throw Error('Вложение изменилось. Повтори публикацию.')
+ const data=new FormData()
+ for(const [key,value] of Object.entries(params))data.append(key,value)
+ data.append('token',token)
+ data.append('file',blob,params.fileName)
+ msg.textContent='Загружаю вложение…'
+ const res=await fetch('https://upload.imagekit.io/api/v2/files/upload',{method:'POST',body:data,redirect:'error',credentials:'omit'})
+ if(!res.ok)throw Error('ImageKit отклонил файл ('+res.status+'). Проверь настройки и формат.')
+ const url=safeLink((await res.json()).url)
+ if(!url||current!==blob||dead)throw Error('Не удалось прикрепить ссылку. Проверь медиатеку.')
  link=url
- try{localStorage.cloud138=JSON.stringify([cloud.value,preset.value])}catch{}
  }
  if(link&&!blob&&!confirm('Ссылка станет публичной. Не публикуй ссылки с личным доступом. Продолжить?'))throw Error('Публикация отменена.')
  const result=link?(text+'\n[138:'+kind+'] '+link).trim():text
@@ -433,7 +438,7 @@ function composer(box,path){
  area.value='';payload.clear();msg.textContent=''
  if(box===auth){wall.replaceChildren();load(wall,path)}
  else{box.replaceChildren();composer(box,path);load(box,path)}
- }catch(e){msg.textContent=e.message==='429'?'Достигнут лимит запросов. Повтори позже.':e.message==='403'?'Firestore отклонил запись (403). Текст сохранён в форме. Проверь правила и ограничения публикации.':/^[А-Я]|^Cloudinary/.test(e.message)?e.message:'Не удалось опубликовать. Проверь соединение.'}
+ }catch(e){msg.textContent=e.message==='429'?'Достигнут лимит запросов. Повтори позже.':e.message==='403'?'Firestore отклонил запись (403). Текст сохранён в форме. Проверь правила и ограничения публикации.':/^[А-Я]|^ImageKit/.test(e.message)?e.message:'Не удалось опубликовать. Проверь соединение.'}
  finally{submit.disabled=false}
  }
 }
