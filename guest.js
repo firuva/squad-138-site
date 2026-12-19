@@ -144,7 +144,7 @@ function postMenu(post,item,info,body){
  function manage(remove){
  menu.open=false
  const area=document.createElement('textarea'),error=document.createElement('small')
- const original=f.text.stringValue
+ const original=post.fields.text.stringValue
  const tail=original.match(/(?:^|\n)\[138:(?:video|image|voice|audio)\] https:\/\/\S+$/)?.[0]||''
  area.value=original.slice(0,original.length-tail.length)
  area.maxLength=2000-tail.length
@@ -155,16 +155,20 @@ function postMenu(post,item,info,body){
  if(!remove&&text===original)return dialog.close()
  save.disabled=true
  try{
- const currentDocument={updateTime:post.updateTime}
+ const latest=await fetch(root+'publicPosts/'+post.name.split('/').pop(),{cache:'no-store'})
+ if(!latest.ok)throw Error()
+ const before=await latest.json()
+ if(before.fields.text.stringValue!==original){error.textContent='Пост изменился. Открой меню заново.';return}
+ const currentDocument={updateTime:before.updateTime}
  const write=remove?{delete:post.name,currentDocument}:{currentDocument,update:{name:post.name,fields:{text:{stringValue:text}}},updateMask:{fieldPaths:['text']},updateTransforms:[{fieldPath:'editedAt',setToServerValue:'REQUEST_TIME'}]}
  const r=await fetch(root.slice(0,-1)+':commit',{method:'POST',headers:headers138(),body:JSON.stringify({writes:[write]})})
  if(!r.ok){error.textContent=[400,409,412].includes(r.status)?'Пост изменился. Обнови стену и попробуй снова.':'Не удалось сохранить. Проверь вход и права.';return}
  const result=(await r.json()).writeResults[0]
- if(remove){item.remove();pages.clear();if(!wall.querySelector('article'))by('reload').click()}
+ if(remove){item.remove();prune138();pages.clear();if(!wall.querySelector('article'))by('reload').click()}
  else{
- post.updateTime=result.updateTime;f.text.stringValue=text
- if(!f.editedAt)info.append(' · ✎ изменено')
- f.editedAt={timestampValue:result.updateTime}
+ post.updateTime=result.updateTime;post.fields.text.stringValue=text
+ if(!post.fields.editedAt)info.append(' · ✎ изменено')
+ post.fields.editedAt={timestampValue:result.updateTime}
  body.textContent=text;readAttachment(body)
  }
  dialog.close()
@@ -216,24 +220,94 @@ async function updateSelf138(){
  by('badge').textContent='@'+u.username
 }
 
-async function load(box,path,token=''){
- const status=document.createElement('p')
- status.textContent='Загрузка…'
- if(path==='publicPosts')status.className='loading138' ;box.append(status)
- const query=new URLSearchParams({pageSize:'10',orderBy:'createdAt desc'})
- if(token)query.set('pageToken',token)
+let streamSDK138
+const watchers138=new Map()
+async function db138(){
+ if(!streamSDK138)streamSDK138=Promise.all([
+ import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),
+ import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js')
+ ]).then(([app,fs])=>({fs,db:fs.getFirestore(app.initializeApp({projectId:'server-934a3'},'wall138'))}))
+ return streamSDK138
+}
+function unwatch138(box){
+ const w=watchers138.get(box)
+ if(w){w.stop?.();watchers138.delete(box)}
+}
+function prune138(){
+ for(const box of watchers138.keys())if(!box.isConnected||box.hidden)unwatch138(box)
+}
+function doc138(d){
+ const fields={}
+ for(const [key,value] of Object.entries(d.data())){
+ if(typeof value==='string')fields[key]={stringValue:value}
+ else if(typeof value==='number')fields[key]={integerValue:String(value)}
+ else if(value?.toDate)fields[key]={timestampValue:value.toDate().toISOString()}
+ }
+ return {name:root.split('/v1/')[1]+d.ref.path,fields}
+}
+async function watch138(box,path){
+ unwatch138(box);prune138()
+ if(!box.isConnected||box.hidden)return
+ const state={};watchers138.set(box,state)
+ const active=()=>watchers138.get(box)===state&&box.isConnected&&!box.hidden
  try{
- const res=await fetch(root+path+'?'+query.toString().replaceAll('+','%20'))
- if(!res.ok)throw Error(String(res.status))
- const data=await res.json()
- if(box===wall&&status.isConnected){if(!token)pages.clear();pages.set(token,data)}
- const fragment=document.createDocumentFragment()
- const persons=await Promise.all((data.documents||[]).map(post=>current138(authorUid138(post.fields),post.name.split('/publicPosts/')[1])))
- if(!status.isConnected)return
- for(const post of data.documents||[]){
- const person=persons.shift()
+ const {fs,db}=await db138()
+ if(!active())return
+ const opts=[fs.orderBy('createdAt','desc')]
+ const edge=box.querySelector(':scope > article:last-of-type')
+ if(box.dataset.more&&edge){
+ const t=edge.record.fields.createdAt.timestampValue
+ opts.push(fs.endAt(new fs.Timestamp(Math.floor(Date.parse(t)/1000),Number(((t.split('.')[1]||'').replace(/Z$/,'')+'000000000').slice(0,9)))))
+ }
+ let queue=Promise.resolve()
+ state.stop=fs.onSnapshot(fs.query(fs.collection(db,path),...opts),snap=>{
+ if(snap.metadata.fromCache||!active())return
+ queue=queue.then(async()=>{
+ if(!active())return
+ const rows=new Map([...box.querySelectorAll(':scope > article')].map(el=>[el.record.name,el]))
+ const docs=snap.docs.map(doc138)
+ const fresh=await Promise.all(docs.map(d=>rows.has(d.name)?null:current138(authorUid138(d.fields),d.name.split('/publicPosts/')[1])))
+ if(!active())return
+ const names=new Set(docs.map(d=>d.name))
+ for(const [name,el] of rows)if(!names.has(name))el.remove()
+ prune138()
+ if(docs.length)box.querySelector(':scope > .blankGuest138,:scope > .empty')?.remove()
+ let cursor=box.querySelector(':scope > article,:scope > .more138')
+ const records=[]
+ docs.forEach((d,i)=>{
+ let el=rows.get(d.name)
+ if(!el)el=article138(d,fresh[i],path)
+ else if(el.record.fields.text.stringValue!==d.fields.text.stringValue||!!el.record.fields.editedAt!==!!d.fields.editedAt){
+ const body=el.querySelector(':scope > p')
+ body.textContent=d.fields.text.stringValue
+ delete el.dataset.media
+ if(box===wall)readAttachment(body)
+ if(d.fields.editedAt&&!el.record.fields.editedAt)el.querySelector(':scope > small').append(' · ✎ изменено')
+ }
+ el.record.fields=d.fields
+ if(box===wall)counts.set(d.name.split('/').pop(),Number(d.fields.likes?.integerValue||0))
+ records.push(el.record)
+ if(el!==cursor)box.insertBefore(el,cursor)
+ cursor=el.nextElementSibling
+ })
+ if(!docs.length&&!box.querySelector(':scope > .blankGuest138,:scope > .empty')){
+ if(box===wall)box.append(blank138(false))
+ else{const empty=document.createElement('div');empty.className='empty';empty.textContent='Комментариев пока нет.';box.append(empty)}
+ }
+ if(box===wall){
+ const next=box.dataset.more||undefined
+ pages.clear();pages.set('',{documents:records,nextPageToken:next})
+ applyFeed();paintLikes()
+ }else box.previousElementSibling.querySelector('.thread138 span').textContent=docs.length+(box.dataset.more?'+':'')
+ }).catch(()=>console.warn('138: не удалось обновить ленту'))
+ },()=>unwatch138(box))
+ }catch{unwatch138(box)}
+}
+
+function article138(post,person,path){
  const f={...post.fields}, item=document.createElement('article')
  if(person)for(const key of ['displayName','username','avatar'])f[key]={stringValue:person[key]}
+ item.record=post
  const name=document.createElement('b'),info=document.createElement('small'),body=document.createElement('p')
  name.textContent=f.displayName.stringValue
  info.textContent=' @'+f.username.stringValue+' · '+new Date(f.createdAt.timestampValue).toLocaleString('ru')
@@ -250,7 +324,8 @@ async function load(box,path,token=''){
  const button=btn('',()=>{
  const open=replies.hidden
  replies.hidden=!open;button.setAttribute('aria-expanded',String(open))
- if(!open||replies.childElementCount)return
+ if(!open){unwatch138(replies);return}
+ if(replies.childElementCount){watch138(replies,threadPath);return}
  if(user)composer(replies,threadPath)
  else replies.append(btn('Войти через Discord, чтобы ответить',()=>auth.querySelector('button').click()))
  load(replies,threadPath)
@@ -264,13 +339,33 @@ async function load(box,path,token=''){
  actions.append(heart(post),button);item.append(actions,replies)
  postMenu(post,item,info,body)
  }
+ return item
+}
+async function load(box,path,token=''){
+ unwatch138(box);prune138()
+ const status=document.createElement('p')
+ status.textContent='Загрузка…'
+ if(path==='publicPosts')status.className='loading138' ;box.append(status)
+ const query=new URLSearchParams({pageSize:'10',orderBy:'createdAt desc'})
+ if(token)query.set('pageToken',token)
+ try{
+ const res=await fetch(root+path+'?'+query.toString().replaceAll('+','%20'))
+ if(!res.ok)throw Error(String(res.status))
+ const data=await res.json()
+ if(box===wall&&status.isConnected){if(!token)pages.clear();pages.set(token,data)}
+ const fragment=document.createDocumentFragment()
+ const persons=await Promise.all((data.documents||[]).map(post=>current138(authorUid138(post.fields),post.name.split('/publicPosts/')[1])))
+ if(!status.isConnected)return
+ for(const post of data.documents||[]){
+ const person=persons.shift()
+ const item=article138(post,person,path)
  fragment.append(item)
  }
  if(data.nextPageToken){
  const more=btn('Показать ещё',()=>{more.remove();load(box,path,data.nextPageToken)})
- fragment.append(more)
+ more.classList.add("more138");fragment.append(more)
  }else if(!token&&!data.documents?.length){const empty=document.createElement('div');empty.className='empty';empty.innerHTML=path==='publicPosts'?'<i class="icon-message-circle"></i><br>Публикаций пока нет.':'Комментариев пока нет.';fragment.append(path==='publicPosts'?blank138(false):empty)}
- status.replaceWith(fragment);applyFeed();if(box===wall&&location.hash==='#profile'&&page138.hidden)openPanel(true)
+ status.replaceWith(fragment);box.dataset.more=data.nextPageToken||"";watch138(box,path);applyFeed();if(box===wall&&location.hash==='#profile'&&page138.hidden)openPanel(true)
  if(path!=='publicPosts'){
  const count=box.querySelectorAll(':scope > article').length
  box.previousElementSibling.querySelector('.thread138 span').textContent=count+(data.nextPageToken?'+':'')
