@@ -30,3 +30,4 @@ aside p{font-size:14px}
 dialog section{padding:22px 0 4px}
 @media(max-width:690px){#welcome,#wall article,#auth{padding:16px}nav button{width:30%}#badge{white-space:normal;max-width:44vw}#welcome p{font-size:13px}}
 .empty i[class]{display:inline-flex}.empty{text-align:center}
+#auth:has(.who){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:14px}#auth form{grid-column:1/-1}#auth>.who{float:none;overflow-wrap:anywhere}
