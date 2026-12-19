@@ -78,7 +78,7 @@ function showProfile(target,person=user||remembered){
  for(const post of posts){
  const jump=btn('',()=>{back138();filtered=false;applyFeed();post.closest('#wall > article').querySelector('.thread138[aria-expanded=false]')?.click();post.scrollIntoView({block:'center',behavior:'smooth'})})
  const caption=document.createElement('small');caption.textContent=post.querySelector('small').textContent
- const body=document.createElement('p');body.textContent=post.querySelector('p').firstChild?.nodeValue||post.dataset.media||'Вложение'
+ const body=document.createElement('p');body.textContent=post.querySelector('p').textContent||post.dataset.media||'Вложение'
  const title=document.createElement('b');title.textContent=person.displayName
  badge138(title,person.username,!!person.member)
  jump.append(title,caption,body)
@@ -191,7 +191,7 @@ function postMenu(post,item,info,body){
  post.updateTime=result.updateTime;post.fields.text.stringValue=text
  if(!post.fields.editedAt)info.append(' · ✎ изменено')
  post.fields.editedAt={timestampValue:result.updateTime}
- body.textContent=text;readAttachment(body)
+ body.textContent=text;readAttachment(body);window.names138(body)
  }
  dialog.close()
  }catch{error.textContent='Не удалось сохранить. Проверь соединение.'}
@@ -340,7 +340,7 @@ async function watch138(box,path){
  const body=el.querySelector(':scope > p')
  body.textContent=d.fields.text.stringValue
  delete el.dataset.media
- if(box===wall)readAttachment(body)
+ if(box===wall)readAttachment(body);window.names138(body)
  if(d.fields.editedAt&&!el.record.fields.editedAt)el.querySelector(':scope > small').append(' · ✎ изменено')
  }
  el.record.fields=d.fields
@@ -410,6 +410,7 @@ function article138(post,person,path){
  actions.append(heart(post),button);item.append(actions,replies)
  postMenu(post,item,info,body)
  }else window.replyUI138(item,author,post,btn,signed138)
+ window.names138(body,info,author,f.username.stringValue)
  return item
 }
 async function load(box,path,token=''){

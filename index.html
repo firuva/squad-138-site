@@ -6,6 +6,12 @@
 .break138 p{text-wrap:balance;max-width:400px;margin:0 auto 12px;line-height:1.55;color:#d2e0ef;font-size:15px}
 .break138 a{display:inline-flex;background:#ff743f;color:#171514;font-weight:800;padding:13px 20px;border-radius:13px;margin-top:12px}
 .break138 small{display:block;letter-spacing:2px;color:#ffab80;margin-top:22px}
+#wall .mentionLink138{font:inherit;font-weight:700;line-height:inherit;color:#ffab80;display:inline;background:none;padding:0;border:0;cursor:pointer;overflow-wrap:anywhere}
+#wall .mentionLink138:is(:hover,:focus-visible){text-decoration:underline;color:#ffcfb2}
+#wall .replies138 article{position:relative;padding-left:45px;min-height:44px}
+#wall .commentFace138{position:absolute;left:5px;top:5px;width:32px;height:32px;display:grid;place-items:center;overflow:hidden;border-radius:50%;padding:0;background:#34425a;color:#ffccac;font-size:14px;font-weight:800;border:0;cursor:pointer}
+#wall .commentFace138:is(:hover,:focus-visible){outline:2px solid #ff895f;outline-offset:2px}
+#wall .commentFace138 :is(img,svg){width:100%;height:100%;object-fit:cover;display:block;margin:0}
 .replyTarget,.replyChip,.replyAction{max-width:100%;overflow-wrap:anywhere;text-align:left;color:#ffad82;font-weight:650;background:none;border:0;cursor:pointer}
 .replyTarget{margin-left:6px;padding:0;font-size:14px}
 .replyAction{padding:8px 0 2px;font-size:13px}
@@ -13,6 +19,50 @@
 .replies138 .more138{width:100%;padding:12px;border-radius:12px;background:#96baff12;color:#cbdff9}
 </style>
 <script type="module">
+window.names138=(body,info,author,username)=>{
+ const link=(name,fn)=>{
+ const b=document.createElement('button');b.type='button';b.className='mentionLink138';b.textContent='@'+name
+ b.onclick=e=>{e.stopPropagation();fn()};return b
+ }
+ if(info){
+ const n=info.firstChild
+ n.nodeValue=n.nodeValue.slice(username.length+2)
+ info.prepend(link(username,()=>author.click()))
+ }
+ const n=body.firstChild
+ if(!n||n.nodeType!==3)return
+ const text=n.nodeValue,frag=document.createDocumentFragment()
+ let pos=0
+ for(const m of text.matchAll(/https?:\/\/\S+|(?:^|[^\p{L}\p{N}_.@])@([a-zA-Z0-9_](?:[a-zA-Z0-9_.]{0,30}[a-zA-Z0-9_])?)(?![\p{L}\p{N}_])/gu)){
+ if(!m[1])continue
+ const handle=m[1],key=handle.toLowerCase(),at=m.index+m[0].lastIndexOf('@')
+ frag.append(text.slice(pos,at),link(handle,async()=>{
+ if(key==='kapi')return kapi138()
+ if(user?.username?.toLowerCase()===key)return openPanel(true,user)
+ const row=[...document.querySelectorAll('#wall article[data-author]')].find(a=>a.dataset.author.toLowerCase()===key)
+ if(row)return row.querySelector(':scope > .author138').click()
+ const panel=document.createElement('section')
+ panel.textContent='Ищем @'+handle+'…'
+ const close=document.createElement('button');close.textContent='Закрыть';close.onclick=()=>dialog.close()
+ dialog.replaceChildren(panel,close);dialog.showModal()
+ try{
+ const query={from:[{collectionId:'publicPosts'}],where:{fieldFilter:{field:{fieldPath:'username'},op:'EQUAL',value:{stringValue:key}}},limit:1}
+ const r=await fetch(root.slice(0,-1)+':runQuery',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({structuredQuery:query})})
+ if(!r.ok)throw Error()
+ const post=(await r.json())[0]?.document
+ if(!panel.isConnected||!dialog.open)return
+ if(!post){panel.textContent='Не удалось найти профиль @'+handle+' среди авторов постов.';return}
+ const f=post.fields
+ const person=await current138(authorUid138(f),post.name.split('/publicPosts/')[1])
+ if(!panel.isConnected||!dialog.open)return
+ if(person&&person.username.toLowerCase()!==key){panel.textContent='Этот автор сменил ник.';return}
+ dialog.close();openPanel(true,person||{username:key,displayName:f.displayName.stringValue,avatar:f.avatar?.stringValue})
+ }catch{panel.textContent='Не удалось загрузить профиль. Попробуй позже.'}
+ }))
+ pos=at+handle.length+1
+ }
+ if(pos){frag.append(text.slice(pos));n.replaceWith(frag)}
+}
 window.threadUI138=(button,box,path,{composer,btn,article138,doc138,current138,authorUid138,unwatch138,signed138})=>{
  let limit=10,version=0
  button.renderThread=async()=>{
@@ -44,6 +94,17 @@ window.threadUI138=(button,box,path,{composer,btn,article138,doc138,current138,a
 }
 window.replyUI138=(item,author,post,btn,signed)=>{
  const f=post.fields
+ const face=btn('',()=>author.click())
+ face.className='commentFace138';face.type='button'
+ face.setAttribute('aria-label','Открыть профиль: '+author.textContent)
+ const img=item.querySelector(':scope > img.ava')
+ const fallback=()=>{face.textContent=Array.from(author.textContent.trim())[0]?.toUpperCase()||'?' }
+ if(f.authorId?.stringValue==='bot_kapi')face.innerHTML='<svg viewBox="0 0 96 96" width="100%" style="border-radius:50%" aria-label="Капи" role="img"><rect width="96" height="96" fill="#ff854f"/><path d="M48 35V19" stroke="#182539" stroke-width="5"/><circle cx="48" cy="17" r="6" fill="#fff3ce"/><rect x="13" y="31" width="70" height="48" rx="21" fill="#142336"/><path d="M33 48v7m30-7v7" stroke="#83f6eb" stroke-width="7" stroke-linecap="round"/><path d="M39 64q9 8 18 0" stroke="white" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'
+ else if(img){
+ img.className='';img.alt='';img.onerror=fallback;face.append(img)
+ if(img.complete&&!img.naturalWidth)fallback()
+ }else fallback()
+ item.prepend(face)
  item.dataset.cid=post.name.split('/').pop()
  if(f.replyTo&&f.replyName){
  const to=btn('→ '+f.replyName.stringValue,()=>{
@@ -104,7 +165,7 @@ function start(){
  if(running)return
  if(content.className==='break138'){location.reload();return}
  running=true
- const s=document.createElement('script');s.src='guest.js?v=wall30';document.body.append(s)
+ const s=document.createElement('script');s.src='guest.js?v=wall31';document.body.append(s)
 }
 async function status138(){
  clearTimeout(retry)
