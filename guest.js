@@ -16,9 +16,9 @@ const dialog=document.querySelector('dialog')
 let verified138=new Set()
 function badge138(el,name){
  if(!name)return
- el.dataset.verify=name
+ el.style.columnGap="0px";el.dataset.verify=name
  el.querySelector('svg')?.remove()
- if(verified138.has('@'+name))el.insertAdjacentHTML('beforeend','<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Верифицирован" width="18" height="18" viewBox="0 0 24 24" style="vertical-align:-.17em;margin-left:5px;display:inline-block"><title>Верифицирован в 138</title><path fill="#ff602c" d="M12 0 15 2.4 19 2.3 20 6 23.5 8 22 12 23.5 16 20 18 19 21.7 15 21.6 12 24 9 21.6 5 21.7 4 18 .5 16 2 12 .5 8 4 6 5 2.3 9 2.4Z"/><path fill="none" stroke="#111" stroke-width="3" d="m6.6 11.8 3.6 3.6 7.5-7.5"/></svg>')
+ if(verified138.has('@'+name))el.insertAdjacentHTML('beforeend','<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Верифицирован" width="18" height="18" viewBox="0 0 24 24" style="vertical-align:-.17em;margin-left:4px;flex:none;display:inline-block"><title>Верифицирован в 138</title><path fill="#ff602c" d="M12 0 15 2.4 19 2.3 20 6 23.5 8 22 12 23.5 16 20 18 19 21.7 15 21.6 12 24 9 21.6 5 21.7 4 18 .5 16 2 12 .5 8 4 6 5 2.3 9 2.4Z"/><path fill="none" stroke="#111" stroke-width="3" d="m6.6 11.8 3.6 3.6 7.5-7.5"/></svg>')
 }
 async function verification138(){
  try{
@@ -52,7 +52,7 @@ function showProfile(target,person=user||remembered){
  const card=document.createElement('div');card.className='profile138'
  const cover=document.createElement('div');cover.className='cover138';cover.textContent='138.'
  const avatar=document.createElement('div');avatar.className='face138'
- if(person?.avatar?.startsWith('https://cdn.discordapp.com/avatars/')){
+ if(person?.avatar?.startsWith('https://cdn.discordapp.com/')){
  const img=document.createElement('img');img.src=person.avatar;img.alt='';avatar.append(img)
  }else avatar.textContent=person?.displayName?.slice(0,1)||'◉'
  const title=document.createElement('strong');title.textContent=person?.displayName||'Гость'
@@ -124,7 +124,7 @@ by('about').onclick=()=>openPanel(false)
 by('me').onclick=()=>openPanel(true)
 by('home').onclick=()=>!page138.hidden?back138():window.scrollTo({top:0,behavior:'smooth'})
 by('write').onclick=()=>{back138();if(!user)return login138();auth.querySelector('textarea').focus()}
-by('reload').onclick=()=>{verification138();wall.replaceChildren();load(wall,'publicPosts')}
+by('reload').onclick=()=>{profiles138.clear();updateSelf138();verification138();wall.replaceChildren();load(wall,'publicPosts')}
 function btn(label,fn){
  const el=document.createElement('button')
  el.className='link';el.textContent=label;el.onclick=fn
@@ -185,6 +185,37 @@ function postMenu(post,item,info,body){
 }
 document.addEventListener('click',e=>document.querySelectorAll('.own138[open]').forEach(el=>{if(!el.contains(e.target))el.open=false}))
 
+const profiles138=new Map()
+function current138(uid,path=''){
+ if(!uid||!/^discord_\d{15,21}$/.test(uid))return Promise.resolve(null)
+ if(!profiles138.has(uid))profiles138.set(uid,(async()=>{
+ try{
+ const r=await fetch(worker+'/profile'+(path?'?post='+encodeURIComponent(path):''),{headers:path?{}:headers138(),cache:'no-store',signal:AbortSignal.timeout(4000)})
+ if(!r.ok)return null
+ const p=await r.json()
+ if(p.uid===uid&&typeof p.username==='string'&&typeof p.displayName==='string'&&typeof p.avatar==='string')return p
+ }catch{}
+ return null
+ })())
+ return profiles138.get(uid)
+}
+function authorUid138(f){
+ const id=f.avatar?.stringValue?.match(/^https:\/\/cdn\.discordapp\.com\/avatars\/(\d+)\//)?.[1]
+ return f.authorId?.stringValue||(id?'discord_'+id:'')
+}
+async function updateSelf138(){
+ const u=user
+ if(!u)return
+ const p=await current138(u.sub)
+ if(!p||user!==u)return
+ Object.assign(u,{username:p.username,displayName:p.displayName,avatar:p.avatar})
+ remember(u)
+ showProfile(by('identity'))
+ const who=auth.querySelector('.who')
+ if(who){who.textContent=u.displayName;badge138(who,u.username)}
+ by('badge').textContent='@'+u.username
+}
+
 async function load(box,path,token=''){
  const status=document.createElement('p')
  status.textContent='Загрузка…'
@@ -197,13 +228,17 @@ async function load(box,path,token=''){
  const data=await res.json()
  if(box===wall&&status.isConnected){if(!token)pages.clear();pages.set(token,data)}
  const fragment=document.createDocumentFragment()
+ const persons=await Promise.all((data.documents||[]).map(post=>current138(authorUid138(post.fields),post.name.split('/publicPosts/')[1])))
+ if(!status.isConnected)return
  for(const post of data.documents||[]){
- const f=post.fields, item=document.createElement('article')
+ const person=persons.shift()
+ const f={...post.fields}, item=document.createElement('article')
+ if(person)for(const key of ['displayName','username','avatar'])f[key]={stringValue:person[key]}
  const name=document.createElement('b'),info=document.createElement('small'),body=document.createElement('p')
  name.textContent=f.displayName.stringValue
  info.textContent=' @'+f.username.stringValue+' · '+new Date(f.createdAt.timestampValue).toLocaleString('ru')
  body.textContent=f.text.stringValue;body.style.whiteSpace='pre-wrap'
- if(f.avatar?.stringValue?.startsWith('https://cdn.discordapp.com/avatars/')){const img=document.createElement('img');img.className='ava';img.src=f.avatar.stringValue;item.append(img)}
+ if(f.avatar?.stringValue?.startsWith('https://cdn.discordapp.com/')){const img=document.createElement('img');img.className='ava';img.src=f.avatar.stringValue;item.append(img)}
  item.dataset.author=f.username.stringValue
  const author=btn(name.textContent,()=>openPanel(true,{username:f.username.stringValue,displayName:f.displayName.stringValue,avatar:f.avatar?.stringValue}))
  author.className='author138';badge138(author,f.username.stringValue);followControl(item,f.username.stringValue);item.append(author,info,body)
@@ -269,7 +304,7 @@ function decodeSession(idToken){
  if(!Number.isFinite(claims.exp)||!Number.isFinite(claims.memberUntil)||
 
     claims.guildId!=='1571680199014219918'||typeof claims.username!=='string')throw Error()
- return {...claims,idToken}
+ return {...claims,idToken,snapshot:{username:claims.username,displayName:claims.displayName,avatar:claims.avatar}}
 }
 try{
  const cached=sessionStorage.getItem(sessionKey)
@@ -378,6 +413,7 @@ async function checkNews(){
 setInterval(checkNews,180000)
 
 function render(){
+ profiles138.clear();updateSelf138()
  layout.classList.toggle('guestMode138',!user)
  by('write').innerHTML=user?'<i class="icon-plus"></i>Новый пост':'Войти через Discord'
  by('identity').previousElementSibling.textContent=user||remembered?'Мой профиль':'Гостевой режим'
@@ -581,7 +617,7 @@ function composer(box,path){
  if(!form.isConnected||!user)return
  const fields={text:{stringValue:payload.text}}
  if(path==='publicPosts')fields.authorId={stringValue:user.sub}
- for(const k of ['username','displayName','avatar'])fields[k]={stringValue:user[k]}
+ for(const k of ['username','displayName','avatar'])fields[k]={stringValue:user.snapshot[k]}
  const name=root.split('/v1/')[1]+path+'/'+crypto.randomUUID()
  const res=await fetch(root.slice(0,-1)+':commit',{method:'POST',headers:{Authorization:'Bearer '+user.idToken,'Content-Type':'application/json'},body:JSON.stringify({writes:[{update:{name,fields},currentDocument:{exists:false},updateTransforms:[{fieldPath:'createdAt',setToServerValue:'REQUEST_TIME'}]}]})})
  if(!res.ok)throw Error(String(res.status))
@@ -709,6 +745,8 @@ by('videos').onclick=async()=>{
  else stage.append(btn('Смотреть · '+new URL(url).hostname,play))
  const info=document.createElement('div')
  info.textContent='@'+post.fields.username.stringValue+' · '+(index+1)+' / '+list.length+(caption?' · '+caption:'')
+ const uid=authorUid138(post.fields)
+ if(uid)current138(uid,post.name.split('/publicPosts/')[1]).then(p=>{if(p&&info.isConnected)info.textContent=info.textContent.replace('@'+post.fields.username.stringValue,'@'+p.username)})
  bar.replaceChildren(info,heart(post))
  if(list.length>1)bar.append(btn('↑',()=>show(-1)),btn('↓',()=>show(1)))
  }
