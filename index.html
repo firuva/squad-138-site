@@ -66,6 +66,13 @@ window.names138=(body,info,author,username)=>{
 }
 window.threadUI138=(button,box,path,{composer,btn,article138,doc138,current138,authorUid138,unwatch138,signed138})=>{
  let limit=10,version=0,seen=0
+ const pending=new Map()
+ box.confirm138=(name,fields,stamp)=>{
+ const ref={path:name.split('/documents/')[1]}
+ const data=()=>({...Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.stringValue])),createdAt:{toDate:()=>new Date(stamp)}})
+ pending.set(ref.path,{ref,data})
+ button.renderThread()
+ }
  button.renderThread=async()=>{
  if(box.hidden||!button.liveDocs||!signed138()||!box.isConnected)return
  const seq=++version
@@ -76,7 +83,11 @@ window.threadUI138=(button,box,path,{composer,btn,article138,doc138,current138,a
  if(form)box.append(form);else composer(box,path)
  box.live138=true
  }
- const all=button.liveDocs
+ for(const d of button.liveDocs)pending.delete(d.ref.path)
+ const all=[...button.liveDocs,...pending.values()]
+ button.querySelector('span').textContent=String(all.length)
+ button.dataset.total=String(all.length)
+ button.setAttribute('aria-label','Комментарии: '+all.length)
  if(seen>0&&limit>=seen)limit=Math.max(limit,all.length)
  seen=all.length
  const docs=all.slice(0,limit).map(doc138)
@@ -187,7 +198,7 @@ function start(){
  if(running)return
  if(content.className==='break138'){location.reload();return}
  running=true
- const s=document.createElement('script');s.src='guest.js?v=wall34';document.body.append(s)
+ const s=document.createElement('script');s.src='guest.js?v=wall35';document.body.append(s)
 }
 async function status138(){
  clearTimeout(retry)

@@ -282,10 +282,10 @@ function expire138(){
  notice.replaceChildren(renew)
  for(const el of wall.querySelectorAll('.replies138:not([hidden])')){const b=renew.cloneNode(true);b.onclick=login138;el.prepend(b)}
 }
-function resetLive138(){
+function resetLive138(keep=false){
  by('badge').onclick=null
  clearTimeout(liveExpiry138)
- stopLive138()
+ if(!keep)stopLive138()
  if(signed138())liveExpiry138=setTimeout(expire138,Math.min(user.exp*1000,user.memberUntil)-Date.now())
 }
 async function watch138(box,path){
@@ -306,10 +306,11 @@ async function watch138(box,path){
  if(box.matches('.thread138')){
  state.stop=fs.onSnapshot(fs.query(fs.collection(db,path),...opts),{includeMetadataChanges:true},snap=>{
  if(!active()||snap.metadata.fromCache)return
- box.liveDocs=snap.docs;box.renderThread?.()
+ box.liveDocs=snap.docs
  box.dataset.total=String(snap.size)
  box.querySelector('span').textContent=String(snap.size)
  box.setAttribute('aria-label','Комментарии: '+snap.size)
+ box.renderThread?.()
  },()=>{if(active())box.querySelector('span').textContent='Обсудить';reconnect()})
  return
  }
@@ -497,7 +498,7 @@ async function accept138(token,epoch){
  remember(next)
  if(same&&active){
  Object.assign(user,next)
- resetLive138();profiles138.clear();updateSelf138()
+ resetLive138(true);profiles138.clear();updateSelf138()
  }else{
  const draft=same?auth.querySelector('textarea')?.value:''
  user=next;render()
@@ -520,7 +521,7 @@ async function resume138(){
  const cached=decodeSession(token)
  if(account&&Math.min(cached.memberUntil,cached.exp*1000)>Date.now()+125000){
  if(epoch!==loginEpoch138)return
- if(user?.sub===cached.sub&&signed138()){Object.assign(user,cached);resetLive138()}
+ if(user?.sub===cached.sub&&signed138()){Object.assign(user,cached);resetLive138(true)}
  else{user=cached;remember(user);render()}
  plan138();return
  }
@@ -902,7 +903,10 @@ function composer(box,path){
  if(!form.isConnected)return
  area.value='';payload.clear();msg.textContent=''
  if(box===auth){wall.replaceChildren();load(wall,path)}
- else if(box.live138){delete form.replyData;form.querySelector('.replyChip')?.remove();area.placeholder='Твой комментарий'}
+ else if(box.live138){
+ const stamp=(await res.json()).commitTime
+ if(stamp)box.confirm138?.(name,fields,stamp)
+ delete form.replyData;form.querySelector('.replyChip')?.remove();area.placeholder='Твой комментарий'}
  else{box.replaceChildren();composer(box,path);load(box,path)}
  }catch(e){msg.textContent=e.message==='429'?'Достигнут лимит запросов. Повтори позже.':e.message==='403'?'Firestore отклонил запись (403). Текст сохранён в форме. Проверь правила и ограничения публикации.':/^[А-Я]|^ImageKit/.test(e.message)?e.message:'Не удалось опубликовать. Проверь соединение.'}
  finally{submit.disabled=false}
