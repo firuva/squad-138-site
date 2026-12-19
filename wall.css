@@ -155,3 +155,6 @@ body:before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A
 .sound138 input::-webkit-slider-thumb{appearance:none;width:13px;height:13px;background:#ff895e;border-radius:50%}
 .sound138 input::-moz-range-thumb{width:13px;height:13px;border:none;background:#ff895e;border-radius:50%}
 @media(max-width:480px){.sound138{padding:10px;gap:8px}.sound138 b{font-size:12px}.sound138 time{font-size:11px}}
+#online138{font-size:12px;font-weight:650;color:#d1e3ef;margin:-24px 0 22px;padding:8px 6px;border-radius:12px;background:#10262dba;line-height:1.55;font-variant-numeric:tabular-nums}
+#online138:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#58e4ad;margin:0 7px 1px 2px;box-shadow:0 0 9px #58e4ad88}
+@media(max-width:690px){header{flex-wrap:wrap}#online138{order:9;flex-basis:100%;text-align:center;margin:6px 0 0;padding:5px}}

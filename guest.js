@@ -1,7 +1,7 @@
 const root='https://firestore.googleapis.com/v1/projects/server-934a3/databases/(default)/documents/'
 const layout=document.querySelector('.layout')
 layout.innerHTML=`<header><a class="logo" href="./" aria-label="138"><svg viewBox="0 0 149 50" width="126" aria-label="138"><g fill="currentColor" transform="translate(10 1) skewX(-11)"><path d="M0 9 16 0H30V48H14V16L0 23Z"/><path d="M35 0H70L77 7V19L71 24 77 29V41L70 48H34V36H61V29H43V19H61V12H35Z"/><path fill-rule="evenodd" d="M88 0H116L123 7V19L117 24 123 29V41L116 48H88L81 41V29L87 24 81 19V7ZM96 11V19H108V11ZM96 29V37H108V29Z"/><path fill="#ff602c" d="M128 35H141V48H128Z"/></g></svg></a>
-<nav><button class="active" id="home" aria-label="Стена"><i class="icon-panels-top-left"></i><span>Стена</span></button>
+<div id="online138" hidden title="Активны за последние 90 секунд"></div><nav><button class="active" id="home" aria-label="Стена"><i class="icon-panels-top-left"></i><span>Стена</span></button>
 <button id="videos" aria-label="Видео"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="4"/><path d="M10 9v6l5-3z"/></svg><span>Видео</span></button>
 <button id="me" aria-label="Профиль"><i class="icon-user-round"></i><span>Профиль</span></button>
 <button id="about" aria-label="О скваде"><i class="icon-users"></i><span>О скваде</span></button></nav>
@@ -412,7 +412,36 @@ async function checkNews(){
 }
 setInterval(checkNews,180000)
 
+let browser138,onlineRequest138
+try{
+ const key='138:presence'
+ browser138=localStorage.getItem(key)
+ if(!/^[a-f0-9-]{36}$/.test(browser138)){browser138=crypto.randomUUID();localStorage.setItem(key,browser138)}
+}catch{browser138=crypto.randomUUID()}
+async function ping138(){
+ if(document.hidden)return
+ const box=by('online138')
+ onlineRequest138?.abort()
+ const run=onlineRequest138=new AbortController()
+ const timer=setTimeout(()=>run.abort(),10000)
+ try{
+ const headers={}
+ if(user&&Math.min(user.exp*1000,user.memberUntil)>Date.now())headers.Authorization='Bearer '+user.idToken
+ const r=await fetch(worker+'/online',{method:'POST',headers,body:browser138,signal:run.signal})
+ if(!r.ok)throw Error()
+ const {members,guests}=await r.json()
+ if(run!==onlineRequest138)return
+ if(![members,guests].every(n=>Number.isSafeInteger(n)&&n>=0))throw Error()
+ box.textContent='Онлайн · Вошли: '+members+' · Гости: '+guests
+ box.hidden=false
+ }catch{if(run===onlineRequest138)box.hidden=true}
+ finally{clearTimeout(timer)}
+}
+setInterval(ping138,60000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)ping138()})
+
 function render(){
+ ping138()
  profiles138.clear();updateSelf138()
  layout.classList.toggle('guestMode138',!user)
  by('write').innerHTML=user?'<i class="icon-plus"></i>Новый пост':'Войти через Discord'
