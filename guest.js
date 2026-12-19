@@ -10,7 +10,7 @@ layout.innerHTML=`<header><a class="logo" href="./" aria-label="138"><svg viewBo
 <main><div class="walltitle"><h1>Стена</h1><button id="reload">Обновить</button></div>
 <section id="welcome"><small>DISCORD / 138</small><h2>С Новым годом!</h2><p>Собирай пати, заходи в голосовой.<br>Встречаем 2027 вместе!</p><div id="join138" hidden><a href="https://discord.gg/nDbmAqg73c" target="_blank" rel="noopener noreferrer">Присоединиться в Discord ↗</a><p>После вступления вернись сюда и войди на сайт.</p></div></section>
 <section id="auth"></section><div class="walltitle"><b>Публикации</b><small>Сначала новые</small></div><div id="wall" aria-live="polite"></div></main>
-<aside><h2>Мой профиль</h2><section id="identity"></section><h2>О скваде</h2><section class="aboutcard"><b>138 / Discord</b><p>Здесь собираемся поиграть, послушать музыку и просто поболтать.</p><small>Стену видят все. Писать могут участники сервера 138.</small></section></aside>`
+<aside><h2>Мой профиль</h2><section id="identity"></section><h2>О скваде</h2><section class="aboutcard"><b>Как появился 138</b><p>Всё началось больше года назад со Stream Position. Мы мечтали о сервере, где заходишь в голосовой на пять минут, а остаёшься на весь вечер. Просто потому, что вокруг свои.</p><p>Сейчас в Stream Position тихо, но с этой идеей мы не расстались. Долго, шаг за шагом, мы обустраивали новый дом для сквада.</p><p><strong>29 ноября 2026 года</strong> мы открыли сервер 138.</p></section></aside>`
 const by=id=>document.getElementById(id)
 const dialog=document.querySelector('dialog')
 let verified138=new Set()
