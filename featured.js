@@ -114,6 +114,9 @@ async function watchPin138(id){
  }catch{}
 }
 
+function relay138(url){
+ return /^https:\/\/ik\.imagekit\.io\/ou4xdmnua\/squad138\/[a-zA-Z0-9_-]{1,160}\.[a-zA-Z0-9]{2,5}$/.test(url)?worker+'/media138/'+url.split('/').pop():''
+}
 function photo138(box,url){
  const source=new URL(url)
  const img=new Image()
@@ -134,6 +137,8 @@ function photo138(box,url){
  let timer,seq=0
  const isGif=/\.gif$/i.test(source.pathname)
  const variants=isGif?['','orig-true']:['w-1080,c-at_max,f-webp,q-85','','w-900,c-at_max,f-jpg,q-85']
+ const backup=relay138(url)
+ if(backup)variants.splice(1,0,'backup')
  function load(index,manual=false){
  const ticket=++seq
  clearTimeout(timer)
@@ -157,7 +162,104 @@ function photo138(box,url){
  }
  img.onerror=fail
  timer=setTimeout(fail,12000)
- img.src=target.href
+ img.src=variant==='backup'?backup:target.href
  }
  load(0)
+}
+
+function ticker138(value){
+ const text=typeof value==='string'?value.replace(/\s+/g,' ').trim():''
+ const old=document.getElementById('ticker138')
+ if(!text){old?.remove();return}
+ if(old?.querySelector('.tickerMessage138')?.textContent===text)return
+ const box=document.createElement('section')
+ box.id='ticker138';box.setAttribute('aria-label','Объявление 138')
+ box.innerHTML='<div><strong><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"><path d="M3 9h5l11-5v16L8 15H3zM8 9v6m-3 0 2 6h4l-2-6"/></svg>138</strong><div class="tickerTrack138"><span class="tickerMessage138" dir="auto"></span></div><button type="button" aria-label="Остановить строку">Ⅱ</button></div>'
+ const line=box.querySelector('span'),button=box.querySelector('button')
+ line.textContent=text
+ function pause(on){
+ box.classList.toggle('still138',on)
+ button.textContent=on?'▶':'Ⅱ'
+ button.title=on?'Запустить строку':'Остановить строку'
+ button.setAttribute('aria-label',button.title)
+ }
+ button.onclick=()=>pause(!box.classList.contains('still138'))
+ pause(old?.classList.contains('still138')||matchMedia('(prefers-reduced-motion: reduce)').matches)
+ if(old)old.replaceWith(box);else document.querySelector('.layout').before(box)
+ const distance=line.scrollWidth+line.parentElement.clientWidth
+ line.style.animationDuration=Math.max(13,distance/65)+'s'
+}
+
+function postMenu(post,item,info,body){
+ const f=post.fields
+ if(f.editedAt)info.append(' · ✎ изменено')
+ const legacy=f.avatar?.stringValue?.match(/^https:\/\/cdn\.discordapp\.com\/avatars\/(\d+)\//)
+ if(!user||user.sub!==(f.authorId?.stringValue||(legacy?'discord_'+legacy[1]:'')))return
+ const menu=document.createElement('details')
+ menu.className='own138'
+ menu.innerHTML='<summary aria-label="Действия с постом">•••</summary><div></div>'
+ const box=menu.lastChild
+ item.prepend(menu)
+ box.append(btn('Изменить',()=>manage(false)),btn('Удалить',()=>manage(true)))
+ function manage(remove){
+ menu.open=false
+ const area=document.createElement('textarea'),error=document.createElement('small')
+ const original=post.fields.text.stringValue
+ const tail=original.match(/(?:^|\n)\[138:(?:video|image|voice|audio)\] https:\/\/\S+$/)?.[0]||''
+ area.value=original.slice(0,original.length-tail.length)
+ area.maxLength=2000
+ const media=document.createElement('div')
+ media.className='editMedia138'
+ const prepare=remove?null:attachments(media,error,false,{tail})
+ const active=()=>dialog.open&&save.isConnected
+ let committing=false
+ const guard=e=>{if(committing)e.preventDefault()}
+ dialog.addEventListener('cancel',guard)
+ dialog.addEventListener('close',()=>{dialog.removeEventListener('cancel',guard);prepare?.dispose()},{once:true})
+ error.role='status'
+ area.placeholder='Текст публикации'
+ const save=btn(remove?'Удалить':'Сохранить',async()=>{
+ if(save.disabled)return
+ save.disabled=true;area.disabled=true;media.inert=true;error.textContent=''
+ try{
+ if(!signed138())throw Error('Войди заново, чтобы изменить пост.')
+ const text=remove?'':(await prepare(area.value.trim())).text
+ if(!active())return
+ if(!remove&&!text)throw Error('Добавь текст или вложение.')
+ if(!remove&&text===original)return dialog.close()
+ error.textContent='Сохраняю…'
+ const latest=await window.siteFetch138(root+'publicPosts/'+post.name.split('/').pop(),{cache:'no-store'})
+ if(!latest.ok)throw Error()
+ const before=await latest.json()
+ if(before.fields.text.stringValue!==original){error.textContent='Пост изменился. Открой меню заново.';return}
+ if(!active())return
+ committing=true;cancel.disabled=true
+ const currentDocument={updateTime:before.updateTime}
+ const write=remove?{delete:post.name,currentDocument}:{currentDocument,update:{name:post.name,fields:{text:{stringValue:text}}},updateMask:{fieldPaths:['text']},updateTransforms:[{fieldPath:'editedAt',setToServerValue:'REQUEST_TIME'}]}
+ const r=await window.siteFetch138(root.slice(0,-1)+':commit',{method:'POST',headers:headers138(),body:JSON.stringify({writes:[write]})})
+ if(!r.ok){error.textContent=[400,409,412].includes(r.status)?'Пост изменился. Обнови стену и попробуй снова.':'Не удалось сохранить. Проверь вход и права.';return}
+ const result=(await r.json()).writeResults[0]
+ if(remove){item.remove();prune138();pages.clear();if(!wall.querySelector('article'))by('reload').click()}
+ else{
+ post.updateTime=result.updateTime;post.fields.text.stringValue=text
+ if(!post.fields.editedAt)info.append(' · ✎ изменено')
+ post.fields.editedAt={timestampValue:result.updateTime}
+ delete item.dataset.media;body.textContent=text;readAttachment(body);window.names138(body)
+ }
+ dialog.close()
+ }catch(e){error.textContent=/^[А-ЯЁ]|^ImageKit/.test(e.message)?e.message:'Не удалось сохранить. Проверь соединение.'}
+ finally{committing=false;cancel.disabled=false;save.disabled=false;area.disabled=false;media.inert=false}
+ })
+ save.className='primary'
+ const title=document.createElement('h2')
+ title.textContent=remove?'Удалить пост со стены?':'Изменить пост'
+ dialog.replaceChildren(title)
+ if(!remove)dialog.append(area,media)
+ else dialog.append('Пост и обсуждение исчезнут со стены. Отменить это нельзя.')
+ const actions=document.createElement('div');actions.className='actions138'
+ const cancel=btn('Отмена',()=>dialog.close())
+ actions.append(cancel,save)
+ dialog.append(error,actions);dialog.showModal()
+ if(!remove)area.focus()
+ }
 }

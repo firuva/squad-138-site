@@ -139,63 +139,6 @@ function btn(label,fn){
  el.className='link';el.textContent=label;el.onclick=fn
  return el
 }
-function postMenu(post,item,info,body){
- const f=post.fields
- if(f.editedAt)info.append(' · ✎ изменено')
- const legacy=f.avatar?.stringValue?.match(/^https:\/\/cdn\.discordapp\.com\/avatars\/(\d+)\//)
- if(!user||user.sub!==(f.authorId?.stringValue||(legacy?'discord_'+legacy[1]:'')))return
- const menu=document.createElement('details')
- menu.className='own138'
- menu.innerHTML='<summary aria-label="Действия с постом">•••</summary><div></div>'
- const box=menu.lastChild
- item.prepend(menu)
- box.append(btn('Изменить',()=>manage(false)),btn('Удалить',()=>manage(true)))
- function manage(remove){
- menu.open=false
- const area=document.createElement('textarea'),error=document.createElement('small')
- const original=post.fields.text.stringValue
- const tail=original.match(/(?:^|\n)\[138:(?:video|image|voice|audio)\] https:\/\/\S+$/)?.[0]||''
- area.value=original.slice(0,original.length-tail.length)
- area.maxLength=2000-tail.length
- area.placeholder='Текст публикации'
- const save=btn(remove?'Удалить':'Сохранить',async()=>{
- const text=area.value.trim()+(tail&&area.value.trim()?'\n':'')+tail.trimStart()
- if(!remove&&(!text||text.length>2000)){error.textContent='Нужен текст или вложение, до 2000 символов.';return}
- if(!remove&&text===original)return dialog.close()
- save.disabled=true
- try{
- const latest=await window.siteFetch138(root+'publicPosts/'+post.name.split('/').pop(),{cache:'no-store'})
- if(!latest.ok)throw Error()
- const before=await latest.json()
- if(before.fields.text.stringValue!==original){error.textContent='Пост изменился. Открой меню заново.';return}
- const currentDocument={updateTime:before.updateTime}
- const write=remove?{delete:post.name,currentDocument}:{currentDocument,update:{name:post.name,fields:{text:{stringValue:text}}},updateMask:{fieldPaths:['text']},updateTransforms:[{fieldPath:'editedAt',setToServerValue:'REQUEST_TIME'}]}
- const r=await window.siteFetch138(root.slice(0,-1)+':commit',{method:'POST',headers:headers138(),body:JSON.stringify({writes:[write]})})
- if(!r.ok){error.textContent=[400,409,412].includes(r.status)?'Пост изменился. Обнови стену и попробуй снова.':'Не удалось сохранить. Проверь вход и права.';return}
- const result=(await r.json()).writeResults[0]
- if(remove){item.remove();prune138();pages.clear();if(!wall.querySelector('article'))by('reload').click()}
- else{
- post.updateTime=result.updateTime;post.fields.text.stringValue=text
- if(!post.fields.editedAt)info.append(' · ✎ изменено')
- post.fields.editedAt={timestampValue:result.updateTime}
- body.textContent=text;readAttachment(body);window.names138(body)
- }
- dialog.close()
- }catch{error.textContent='Не удалось сохранить. Проверь соединение.'}
- finally{save.disabled=false}
- })
- save.className='primary'
- const title=document.createElement('h2')
- title.textContent=remove?'Удалить пост со стены?':'Изменить пост'
- dialog.replaceChildren(title)
- if(!remove)dialog.append(area)
- else dialog.append('Пост и обсуждение исчезнут со стены. Отменить это нельзя.')
- const actions=document.createElement('div');actions.className='actions138'
- actions.append(btn('Отмена',()=>dialog.close()),save)
- dialog.append(error,actions);dialog.showModal()
- if(!remove)area.focus()
- }
-}
 document.addEventListener('click',e=>document.querySelectorAll('.own138[open]').forEach(el=>{if(!el.contains(e.target))el.open=false}))
 
 const profiles138=new Map()
@@ -755,6 +698,7 @@ function sound138(box,kind,url){
  mute.querySelector('path:last-child').setAttribute('d',a.muted?'M16 9L22 15M22 9L16 15':'M15 8Q19 12 15 16M18 4Q26 12 18 20')
  }
  a.onerror=()=>{
+ const backup=relay138(url);if(backup&&a.src!==backup){a.src=backup;return}
  if(url.startsWith('https://')){
  const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Открыть аудио ↗';card.replaceWith(link)
  }else card.replaceWith('Не удалось открыть аудио. Проверь формат.')
@@ -767,6 +711,7 @@ function attachView(box,kind,url){
  el.className='attachment';el.controls=true;el.preload='none';el.referrerPolicy='no-referrer';el.alt=mediaTypes[kind]
  if(kind==='video'){el.playsInline=true;el.preload='metadata';el.style.aspectRatio='16/9'}
  el.onerror=()=>{
+ const backup=relay138(url);if(backup&&el.src!==backup){el.src=backup;return}
  if(url.startsWith('https://')){const a=document.createElement('a');a.href=url;a.rel='noopener noreferrer';a.target='_blank';a.textContent='Открыть файл в новой вкладке ↗';el.replaceWith(a)}
  else el.replaceWith('Не удалось открыть вложение. Проверь формат.')
  }
@@ -785,9 +730,10 @@ function readAttachment(body){
  play.type='button';body.append(play)
 }
 let cancelMedia=()=>{}
-function attachments(form,msg,voiceOnly=false){
+function attachments(form,msg,voiceOnly=false,edit=null){
  const bar=document.createElement('div'),preview=document.createElement('div'),file=document.createElement('input')
  bar.className='tools138';file.type='file';file.hidden=true
+ let unchanged=false
  let kind='',blob=null,link='',local='',rec=null,stream=null,timer,busy=false,dead=false
  function tool(label,icon,fn){
  const b=btn(label,fn);b.type='button';b.prepend(Object.assign(document.createElement('i'),{className:'icon-'+icon}));bar.append(b);return b
@@ -795,13 +741,16 @@ function attachments(form,msg,voiceOnly=false){
  function clear(){
  preview.querySelector('audio,video')?.pause()
  if(local)URL.revokeObjectURL(local)
- local='';blob=null;link='';file.value='';preview.replaceChildren();msg.textContent=''
+ unchanged=false;local='';blob=null;link='';file.value='';preview.replaceChildren();msg.textContent=''
  }
  function show(type,data,url=''){
  clear();kind=type;blob=data;link=url
  if(data)local=URL.createObjectURL(data)
- if(local){attachView(preview,type,local)}else preview.textContent='Ссылка: '+new URL(url).hostname
- const remove=btn('Убрать вложение',clear);remove.type='button';preview.append(remove)
+ if(local)attachView(preview,type,local)
+ else if(edit&&url.startsWith('https://ik.imagekit.io/ou4xdmnua/squad138/')){
+ if(type==='image')photo138(preview,url);else attachView(preview,type,url)
+ }else preview.textContent='Ссылка: '+new URL(url).hostname
+ const remove=btn('Убрать вложение',clear);remove.type='button';remove.classList.add('removeMedia138');preview.append(remove)
  }
  if(!voiceOnly)for(const [k,accept,icon] of [['image','image/jpeg,image/png,image/webp,image/gif','image'],['video','video/mp4,video/webm','video'],['audio','audio/*','headphones']]){
  tool(mediaTypes[k],icon,()=>{file.accept=accept;file.onchange=()=>{
@@ -826,7 +775,7 @@ function attachments(form,msg,voiceOnly=false){
  }catch{stop();busy=false;msg.textContent='Проверь доступ к микрофону и поддержку записи.'}
  })
  const dispose=()=>{dead=true;stop();clear()}
- if(voiceOnly)window.guardVoice138(form,stop,dispose);else cancelMedia=dispose
+ if(voiceOnly)window.guardVoice138(form,stop,dispose);else if(!edit)cancelMedia=dispose
  if(!voiceOnly)tool('Ссылка','link',()=>{
  const url=safeLink(prompt('Прямая HTTPS-ссылка на фото, видео или аудио'))
  if(!url){msg.textContent='Нужна прямая ссылка HTTPS.';return}
@@ -834,7 +783,12 @@ function attachments(form,msg,voiceOnly=false){
  show(type,null,url)
  })
  form.append(bar,file,preview)
- return async text=>{
+ if(edit?.tail){
+ const match=edit.tail.trim().match(/^\[138:(image|video|audio|voice)\] (https:\/\/\S+)$/)
+ if(match&&safeLink(match[2])){show(match[1],null,match[2]);unchanged=true}
+ }
+ const prepare=async text=>{
+ if(dead)throw Error('Редактор закрыт.')
  if(busy)throw Error('Сначала останови запись.')
  if(blob&&!link){
  if(!blob.size||blob.size>25000000)throw Error('Выбери непустой файл до 25 МБ.')
@@ -863,12 +817,14 @@ function attachments(form,msg,voiceOnly=false){
  if(!url||current!==blob||dead)throw Error('Не удалось прикрепить ссылку. Проверь медиатеку.')
  link=url
  }
- if(link&&!blob&&!confirm('Ссылка станет публичной. Не публикуй ссылки с личным доступом. Продолжить?'))throw Error('Публикация отменена.')
+ if(link&&!blob&&!unchanged&&!confirm('Ссылка станет публичной. Не публикуй ссылки с личным доступом. Продолжить?'))throw Error('Публикация отменена.')
  const result=link?(text+'\n[138:'+kind+'] '+link).trim():text
  if(voiceOnly&&result.length>500)throw Error('Сократи подпись: вместе со ссылкой максимум 500 символов.')
  if(result.length>2000)throw Error('Сократи текст: вместе со ссылкой максимум 2000 символов.')
  return {text:result,clear}
  }
+ prepare.dispose=dispose
+ return prepare
 }
 
 function composer(box,path){
