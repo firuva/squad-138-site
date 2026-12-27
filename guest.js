@@ -1031,11 +1031,12 @@ by('videos').onclick=async()=>{
  const info=document.createElement('div')
  const author=document.createElement('b'),count=document.createElement('span')
  author.textContent='@'+post.fields.username.stringValue
+ if(post.fields.authorId?.stringValue==='bot_kapi')window.botMarks138(author,root,badge138);else badge138(author,post.fields.username.stringValue)
  count.textContent=(index+1)+' / '+list.length
  const holder=document.createElement('span');holder.dataset.maskName=post.fields.username.stringValue;author.className='original138';holder.append(author);info.append(holder,count)
  if(caption){const desc=document.createElement('p');desc.textContent=caption;info.append(desc)}
  const uid=authorUid138(post.fields)
- if(uid)current138(uid,post.name.split('/publicPosts/')[1]).then(p=>{if(p&&info.isConnected){author.textContent='@'+p.username;holder.dataset.maskName=p.username}})
+ if(uid)current138(uid,post.name.split('/publicPosts/')[1]).then(p=>{if(p&&info.isConnected){author.textContent='@'+p.username;badge138(author,p.username);holder.dataset.maskName=p.username}})
  bar.replaceChildren(info,heart(post))
  if(list.length>1)for(const [label,step,title] of [['↑',-1,'Предыдущее видео'],['↓',1,'Следующее видео']]){
  const button=btn(label,()=>show(step));button.setAttribute('aria-label',title);button.title=title;bar.append(button)

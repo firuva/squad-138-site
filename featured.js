@@ -42,6 +42,7 @@ function verification138(){
  if(selected!==pin138)watchPin138(selected);else paintPin138()
  verified138=new Set(Object.keys(fields).filter(k=>fields[k]===true).map(k=>k.toLowerCase()))
  document.querySelectorAll('[data-verify]').forEach(el=>badge138(el,el.dataset.verify))
+ if(featured138&&!featured138.isConnected)featured138.querySelectorAll('[data-verify]').forEach(el=>badge138(el,el.dataset.verify))
  })
 }
 let pin138='',pinOwner138='',pinStop138,featured138,writingPin138=false
