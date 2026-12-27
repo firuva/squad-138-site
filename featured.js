@@ -1,4 +1,4 @@
-let admins138=new Set(),mods138=new Set(),partners138=new Set(),verified138=new Set()
+let vip138=new Set(),admins138=new Set(),mods138=new Set(),partners138=new Set(),verified138=new Set()
 function partnerKey138(value){
  return String(value).trim().toLowerCase().replace(/^@+/,'').trim()
 }
@@ -15,6 +15,7 @@ function badgeList138(fields,pattern){
 }
 function badge138(el,name,member=el.dataset.member==='yes'){
  el.dataset.member=member?'yes':'no'
+ el.querySelector('.vip138')?.remove()
  el.querySelector('.staff138')?.remove()
  el.querySelector('.partner138')?.remove()
  el.querySelector('.member138')?.remove()
@@ -30,10 +31,12 @@ function badge138(el,name,member=el.dataset.member==='yes'){
  el.insertAdjacentHTML('beforeend','<span class="staff138 '+(admin?'admin138':'mod138')+'"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+icon+'</svg>'+label+'</span>')
  }
  if(!el.hasAttribute('data-bot-verified')&&partners138.has(partnerKey138(name)))el.insertAdjacentHTML('beforeend','<span class="partner138" title="Партнёр сквада 138"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24"><path fill="currentColor" d="M6 2h12l6 8-12 13L0 10z"/><path fill="none" stroke="#0b3841" stroke-width="1.8" stroke-linejoin="round" d="M2 10h20M12 21 8 10l4-7 4 7z"/></svg>Партнёр</span>')
+ if(!el.hasAttribute('data-bot-verified')&&vip138.has(handle))el.insertAdjacentHTML('beforeend','<span class="vip138" title="VIP 138"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1 15.4 8 23 9 17.5 14.5 19 22 12 18.5 5 22 6.5 14.5 1 9 8.6 8Z"/></svg>VIP</span>')
  if(member)el.insertAdjacentHTML('beforeend','<svg class="member138" role="img" aria-label="Участник Discord-сервера 138" width="32" height="18" viewBox="0 0 32 18" style="vertical-align:-.18em;display:inline-block;margin-left:4px;flex:none"><title>Участник Discord-сервера 138</title><rect x=".5" y=".5" width="31" height="17" rx="6" fill="#23365b" stroke="#789cff"/><g transform="translate(5.8 4.5) skewX(-10)" fill="#b8d5ff" fill-rule="evenodd"><path d="M0 2L3 0H5V9H2.3V3L0 4ZM7 0H13L14 1V3.5L13 4.5L14 5.5V8L13 9H7V7H11.5V5.5H8V3.5H11.5V2H7ZM17 0H22L23 1V3.5L22 4.5L23 5.5V8L22 9H17L16 8V5.5L17 4.5L16 3.5V1ZM18.5 2V3.5H20.5V2ZM18.5 5.5V7H20.5V5.5Z"/></g></svg>')
 }
 function verification138(){
  window.liveMarks138(db138,badge138,fields=>{
+ vip138=badgeList138(fields,/^(?:vip|вип)\s*:\s*(.+)$/iu)
  partners138=badgeList138(fields,/^(?:partner|партн[её]р)\s*:\s*(.+)$/iu)
  admins138=badgeList138(fields,/^(?:admin|administrator|админ|администратор)\s*:\s*(.+)$/iu)
  mods138=badgeList138(fields,/^(?:mod|moderator|модер|модератор)\s*:\s*(.+)$/iu)
