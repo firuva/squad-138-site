@@ -168,7 +168,22 @@ function watchBan138(){
  }
 })()
 </script>
-</head><body><div class="layout"><header></header><main><div class="opening138"><span role="status">138 · Загружаем сайт…</span></div></main><aside></aside></div><dialog></dialog><link rel="stylesheet" href="wall.css?v=12"><style>
+<style>
+.partner138{display:inline-block;vertical-align:-.22em;margin-left:4px;flex:none;filter:drop-shadow(0 1px 4px #55e3c133)}
+#wall{display:flex;flex-direction:column;min-width:0}
+#wall>*{min-width:0}
+#wall>.featured138,#wall>.featuredSlot138{order:-1}
+#wall article.featured138{border-color:#f5a65d80;background:linear-gradient(125deg,#ff903313,transparent 65%),var(--panel);box-shadow:0 8px 26px #0002}
+.pinLabel138{display:flex;align-items:center;gap:7px;color:#ffb37e;font-size:12px;font-weight:800;margin:0 0 14px}
+#wall .actions138 .pinAction138{margin-left:auto;min-width:38px;background:#899ec017;color:#c9d3e3;font-size:12px}
+#wall .actions138 .pinAction138:is(:hover,[aria-pressed=true]){color:#ffba89;background:#ff8d4022}
+#wall .actions138{flex-wrap:wrap}
+.walltitle b{display:inline-flex;align-items:center;gap:10px}
+.walltitle b:before{content:"";width:4px;height:18px;border-radius:8px;background:linear-gradient(#ffbd83,#ff6635)}
+#wall>article:not(.featured138){transition:border-color .2s}
+@media(hover:hover){#wall>article:not(.featured138):hover{border-color:#7086a966}}
+@media(max-width:560px){#wall .pinAction138 span{display:none}#wall .actions138 .pinAction138{padding:0 10px}}
+</style><script src="featured.js?v=1"></script></head><body><div class="layout"><header></header><main><div class="opening138"><span role="status">138 · Загружаем сайт…</span></div></main><aside></aside></div><dialog></dialog><link rel="stylesheet" href="wall.css?v=12"><style>
 #person138.cinema138:has(.clipCard138){padding:32px 0;box-sizing:border-box}
 .clipCard138{width:min(100%,max(270px,calc((100dvh - 168px)*.5625)));box-sizing:border-box;margin:0 auto;border:1px solid #34465c;background:#111e30;box-shadow:0 16px 44px #03091366;border-radius:22px;overflow:hidden}
 .clipCard138 .reel138{width:100%;border-radius:0;max-height:max(220px,calc(100dvh - 168px))}
@@ -501,7 +516,7 @@ function start(){
  if(running)return
  if(content.className==='break138'){location.reload();return}
  running=true
- const s=document.createElement('script');s.src='guest.js?v=wall41';s.onload=()=>{
+ const s=document.createElement('script');s.src='guest.js?v=wall42';s.onload=()=>{
  window.maskStart138()
  const alerts=document.createElement("script");alerts.src="notifications.js?v=1";document.body.append(alerts)
  const button=document.createElement('button')

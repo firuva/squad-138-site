@@ -13,22 +13,6 @@ layout.innerHTML=`<header><a class="logo" href="./" aria-label="138"><svg viewBo
 <aside><h2>Мой профиль</h2><section id="identity"></section></aside><template id="aboutContent138"><section class="aboutcard"><b>Как появился 138</b><p>Всё началось больше года назад со Stream Position. Мы мечтали о сервере, где заходишь в голосовой на пять минут, а остаёшься на весь вечер. Просто потому, что вокруг свои.</p><p>Сейчас в Stream Position тихо, но с этой идеей мы не расстались. Долго, шаг за шагом, мы обустраивали новый дом для сквада.</p><p><strong>29 ноября 2026 года</strong> мы открыли сервер 138.</p></section></template>`
 const by=id=>document.getElementById(id)
 const dialog=document.querySelector('dialog')
-let verified138=new Set()
-function badge138(el,name,member=el.dataset.member==='yes'){
- el.dataset.member=member?'yes':'no'
- el.querySelector('.member138')?.remove()
- if(!name)return
- el.style.columnGap="0px";el.dataset.verify=name
- el.querySelector('svg')?.remove()
- if(el.dataset.botVerified==="yes" || (!el.hasAttribute('data-bot-verified')&&verified138.has('@'+name.toLowerCase())))el.insertAdjacentHTML('beforeend','<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Верифицирован" width="18" height="18" viewBox="0 0 24 24" style="vertical-align:-.17em;margin-left:4px;flex:none;display:inline-block"><title>Верифицирован в 138</title><path fill="#ff602c" d="M12 0 15 2.4 19 2.3 20 6 23.5 8 22 12 23.5 16 20 18 19 21.7 15 21.6 12 24 9 21.6 5 21.7 4 18 .5 16 2 12 .5 8 4 6 5 2.3 9 2.4Z"/><path fill="none" stroke="#111" stroke-width="3" d="m6.6 11.8 3.6 3.6 7.5-7.5"/></svg>')
- if(member)el.insertAdjacentHTML('beforeend','<svg class="member138" role="img" aria-label="Участник Discord-сервера 138" width="32" height="18" viewBox="0 0 32 18" style="vertical-align:-.18em;display:inline-block;margin-left:4px;flex:none"><title>Участник Discord-сервера 138</title><rect x=".5" y=".5" width="31" height="17" rx="6" fill="#23365b" stroke="#789cff"/><g transform="translate(5.8 4.5) skewX(-10)" fill="#b8d5ff" fill-rule="evenodd"><path d="M0 2L3 0H5V9H2.3V3L0 4ZM7 0H13L14 1V3.5L13 4.5L14 5.5V8L13 9H7V7H11.5V5.5H8V3.5H11.5V2H7ZM17 0H22L23 1V3.5L22 4.5L23 5.5V8L22 9H17L16 8V5.5L17 4.5L16 3.5V1ZM18.5 2V3.5H20.5V2ZM18.5 5.5V7H20.5V5.5Z"/></g></svg>')
-}
-function verification138(){
- window.liveMarks138(db138,badge138,fields=>{
- verified138=new Set(Object.keys(fields).filter(k=>fields[k]===true).map(k=>k.toLowerCase()))
- document.querySelectorAll('[data-verify]').forEach(el=>badge138(el,el.dataset.verify))
- })
-}
 function guestCard138(target,profile=false){
  target.classList.add('guestCard138')
  target.innerHTML='<div class="cover138">138.</div><div class="intro138"><small>DISCORD / 138</small><h2>Твой профиль</h2><p>После входа здесь появятся твой аватар, имя из Discord и публикации.</p></div>'
@@ -149,7 +133,7 @@ by('about').onclick=()=>openPanel(false)
 by('me').onclick=()=>openPanel(true)
 by('home').onclick=()=>!page138.hidden?back138():window.scrollTo({top:0,behavior:'smooth'})
 by('write').onclick=()=>{back138();if(!user)return login138();auth.querySelector('textarea').focus()}
-by('reload').onclick=()=>{profiles138.clear();updateSelf138();verification138();wall.replaceChildren();load(wall,'publicPosts')}
+by('reload').onclick=()=>{profiles138.clear();updateSelf138();verification138();wall.replaceChildren();if(pin138)watchPin138(pin138);load(wall,'publicPosts')}
 function btn(label,fn){
  const el=document.createElement('button')
  el.className='link';el.textContent=label;el.onclick=fn
@@ -590,6 +574,7 @@ function followKey(){return '138:following:'+account}
 function followDoc(){return root+'privateFollows/'+encodeURIComponent(account)}
 function headers138(){return {'Content-Type':'application/json',Authorization:'Bearer '+user.idToken}}
 function applyFeed(){
+ paintPin138()
  for(const item of wall.querySelectorAll(':scope > article'))item.hidden=filtered&&!following.has(item.dataset.author)
  for(const button of document.querySelectorAll('[data-follow]')){
  const active=following.has(button.dataset.follow)
@@ -731,7 +716,7 @@ function render(){
  auth.append(note,btn('Выйти',()=>{clearSession();render()}))
  }else auth.append(btn('Войти через Discord',login138))
  if(!user)auth.querySelector('button').className='primary'
- wall.replaceChildren();load(wall,'publicPosts')
+ wall.replaceChildren();if(pin138)watchPin138(pin138);load(wall,'publicPosts')
 }
 window.addEventListener('message',async e=>{
  if(!popup||e.source!==popup||e.origin!==worker||typeof e.data?.squad138!=='string')return
@@ -1063,6 +1048,7 @@ by('videos').onclick=async()=>{
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stage.querySelector('video')?.pause()},{signal})
  show(0)
 }
+
 render()
 resume138()
 verification138()

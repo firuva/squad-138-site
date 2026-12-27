@@ -1,0 +1,87 @@
+let partners138=new Set(),verified138=new Set()
+function badge138(el,name,member=el.dataset.member==='yes'){
+ el.dataset.member=member?'yes':'no'
+ el.querySelector('.partner138')?.remove()
+ el.querySelector('.member138')?.remove()
+ if(!name)return
+ el.style.columnGap="0px";el.dataset.verify=name
+ el.querySelector('svg')?.remove()
+ if(el.dataset.botVerified==="yes" || (!el.hasAttribute('data-bot-verified')&&verified138.has('@'+name.toLowerCase())))el.insertAdjacentHTML('beforeend','<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Верифицирован" width="18" height="18" viewBox="0 0 24 24" style="vertical-align:-.17em;margin-left:4px;flex:none;display:inline-block"><title>Верифицирован в 138</title><path fill="#ff602c" d="M12 0 15 2.4 19 2.3 20 6 23.5 8 22 12 23.5 16 20 18 19 21.7 15 21.6 12 24 9 21.6 5 21.7 4 18 .5 16 2 12 .5 8 4 6 5 2.3 9 2.4Z"/><path fill="none" stroke="#111" stroke-width="3" d="m6.6 11.8 3.6 3.6 7.5-7.5"/></svg>')
+ if(!el.hasAttribute('data-bot-verified')&&partners138.has('partner:@'+name.toLowerCase()))el.insertAdjacentHTML('beforeend','<svg class="partner138" role="img" aria-label="Партнёр 138" width="19" height="19" viewBox="0 0 24 24"><title>Партнёр 138</title><path fill="#55e3c1" d="M6 2h12l6 8-12 13L0 10z"/><path fill="none" stroke="#0b3841" stroke-width="1.8" stroke-linejoin="round" d="M2 10h20M12 21 8 10l4-7 4 7z"/></svg>')
+ if(member)el.insertAdjacentHTML('beforeend','<svg class="member138" role="img" aria-label="Участник Discord-сервера 138" width="32" height="18" viewBox="0 0 32 18" style="vertical-align:-.18em;display:inline-block;margin-left:4px;flex:none"><title>Участник Discord-сервера 138</title><rect x=".5" y=".5" width="31" height="17" rx="6" fill="#23365b" stroke="#789cff"/><g transform="translate(5.8 4.5) skewX(-10)" fill="#b8d5ff" fill-rule="evenodd"><path d="M0 2L3 0H5V9H2.3V3L0 4ZM7 0H13L14 1V3.5L13 4.5L14 5.5V8L13 9H7V7H11.5V5.5H8V3.5H11.5V2H7ZM17 0H22L23 1V3.5L22 4.5L23 5.5V8L22 9H17L16 8V5.5L17 4.5L16 3.5V1ZM18.5 2V3.5H20.5V2ZM18.5 5.5V7H20.5V5.5Z"/></g></svg>')
+}
+function verification138(){
+ window.liveMarks138(db138,badge138,fields=>{
+ partners138=new Set(Object.keys(fields).filter(k=>fields[k]===true&&k.startsWith('partner:@')).map(k=>k.toLowerCase()))
+ pinOwner138='discord_'+String(fields.pinOwner||'')
+ const selected=typeof fields.pinnedPost==='string'?fields.pinnedPost:''
+ if(selected!==pin138)watchPin138(selected);else paintPin138()
+ verified138=new Set(Object.keys(fields).filter(k=>fields[k]===true).map(k=>k.toLowerCase()))
+ document.querySelectorAll('[data-verify]').forEach(el=>badge138(el,el.dataset.verify))
+ })
+}
+let pin138='',pinOwner138='',pinStop138,featured138,writingPin138=false
+const id138=el=>el.record.name.split('/').pop()
+const pinIcon138='<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 3 7 7-2 1-5 4-1 5-9-9 5-1 4-5zM9 15l-6 6"/></svg>'
+async function setPin138(id){
+ if(writingPin138||!signed138()||user.sub!==pinOwner138)return
+ const next=pin138===id?'':id
+ if(next&&pin138&&!confirm('Заменить текущую закреплённую публикацию?'))return
+ writingPin138=true
+ paintPin138()
+ try{
+ const r=await window.siteFetch138(root+'verifedusers/username?updateMask.fieldPaths=pinnedPost&currentDocument.exists=true',{method:'PATCH',headers:headers138(),body:JSON.stringify({fields:{pinnedPost:{stringValue:next}}})})
+ if(!r.ok)throw Error()
+ }catch{alert('Не удалось изменить закреп. Проверь права доступа и обнови страницу.')}
+ finally{writingPin138=false;paintPin138()}
+}
+function paintPin138(){
+ const rows=[...wall.querySelectorAll(':scope > article')]
+ const existing=rows.find(el=>id138(el)===pin138)
+ let slot=wall.querySelector(':scope > .featuredSlot138')
+ if(!existing&&featured138&&pin138&&!filtered){
+ if(!slot){slot=document.createElement('section');slot.className='featuredSlot138'}
+ if(slot.firstChild!==featured138)slot.replaceChildren(featured138)
+ if(slot!==wall.firstElementChild)wall.prepend(slot)
+ rows.push(featured138)
+ }else slot?.remove()
+ for(const el of rows){
+ const id=id138(el),on=id===pin138
+ el.classList.toggle('featured138',on&&!filtered)
+ let label=el.querySelector(':scope > .pinLabel138')
+ if(on&&!filtered&&!label){
+ label=document.createElement('div');label.className='pinLabel138'
+ label.innerHTML=pinIcon138+'Закреплено';el.prepend(label)
+ }else if(!on||filtered)label?.remove()
+ let b=el.querySelector(':scope > .actions138 > .pinAction138')
+ if(!signed138()||user.sub!==pinOwner138){b?.remove();continue}
+ if(!b){b=btn('',()=>setPin138(id));b.className='pinAction138';el.querySelector(':scope > .actions138')?.append(b)}
+ b.setAttribute('aria-pressed',String(on));b.disabled=writingPin138
+ b.title=on?'Открепить':'Закрепить';b.setAttribute('aria-label',b.title)
+ b.innerHTML=pinIcon138+'<span>'+b.title+'</span>'
+ }
+}
+async function watchPin138(id){
+ pinStop138?.();pinStop138=null;featured138=null
+ pin138=/^[A-Za-z0-9_-]{1,128}$/.test(id||'')?id:''
+ paintPin138()
+ if(!pin138)return
+ try{
+ const {fs,db}=await db138()
+ if(id!==pin138)return
+ let seq=0
+ pinStop138=fs.onSnapshot(fs.doc(db,'publicPosts',id),async snap=>{
+ const ticket=++seq
+ if(id!==pin138)return
+ if(!snap.exists()){featured138=null;paintPin138();return}
+ const post=doc138(snap)
+ if(featured138&&featured138.record.fields.text.stringValue===post.fields.text.stringValue){
+ featured138.record=post;paintLikes();return
+ }
+ const person=await current138(authorUid138(post.fields),id)
+ if(id!==pin138||ticket!==seq)return
+ featured138=article138(post,person,'publicPosts')
+ paintPin138();paintLikes();countThreads138()
+ },()=>{if(id===pin138){featured138=null;paintPin138()}})
+ }catch{}
+}
