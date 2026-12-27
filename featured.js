@@ -138,7 +138,7 @@ function photo138(box,url){
  const isGif=/\.gif$/i.test(source.pathname)
  const variants=isGif?['','orig-true']:['w-1080,c-at_max,f-webp,q-85','','w-900,c-at_max,f-jpg,q-85']
  const backup=relay138(url)
- if(backup)variants.splice(1,0,'backup')
+ if(backup)variants.splice(1,0,'cache','backup')
  function load(index,manual=false){
  const ticket=++seq
  clearTimeout(timer)
@@ -158,10 +158,11 @@ function photo138(box,url){
  img.onload=()=>{
  if(ticket!==seq)return
  if(!img.naturalWidth)return fail()
- clearTimeout(timer);img.hidden=false;status.textContent=''
+ clearTimeout(timer);img.hidden=false;status.textContent='';savePreview138(img,url)
  }
  img.onerror=fail
- timer=setTimeout(fail,12000)
+ if(variant==='cache'){cached138(img,url,fail);return}
+ timer=setTimeout(fail,4500)
  img.src=variant==='backup'?backup:target.href
  }
  load(0)
@@ -310,8 +311,69 @@ function grid138(body,items){
  tile.className='movie138'
  }else{el.loading='lazy';el.alt=''}
  const sources=[video?url:url+'?tr=w-800,c-at_max,f-webp,q-82',relay138(url),...video?[]:[url]]
- el.onerror=()=>{if(sources.length)el.src=sources.shift();else if(!video)el.replaceWith('Открыть')}
+ let timer,checked=false
+ const advance=()=>{
+ clearTimeout(timer)
+ if(!video&&!checked&&el.hasAttribute('src')){checked=true;cached138(el,url,advance);return}
+ if(!sources.length){if(!video)el.replaceWith('Открыть');return}
  el.src=sources.shift()
+ timer=setTimeout(()=>{if(el.isConnected&&!(video?el.readyState:el.naturalWidth))advance()},6000)
+ }
+ el.addEventListener(video?'loadedmetadata':'load',()=>{clearTimeout(timer);if(!video)savePreview138(el,url)})
+ el.onerror=advance;advance()
  })
  body.append(grid);body.parentElement.dataset.media='Галерея'
+}
+const pausedVideo138='Публикация видео временно недоступна. Можно добавить до 5 фото или записать голосовое.'
+async function rememberMedia138(url,blob){
+ if(!relay138(url)||!blob.size||blob.size>6000000||!/^image\/(jpeg|png|webp|gif)$|^audio\//.test(blob.type))return
+ try{
+ const cache=await caches.open('squad138-media-v1')
+ await cache.put(url,new Response(blob,{headers:{'Content-Type':blob.type}}))
+ const keys=await cache.keys()
+ for(const k of keys.slice(0,Math.max(0,keys.length-20)))await cache.delete(k)
+ }catch{}
+}
+async function cached138(el,url,otherwise){
+ try{
+ const file=await (await caches.open('squad138-media-v1')).match(url)
+ if(file){
+ const blob=await file.blob()
+ if(el.tagName==='IMG'?!blob.type.startsWith('image/'):!blob.type.startsWith('audio/'))return otherwise()
+ const local=URL.createObjectURL(blob)
+ el.src=local
+ const release=setInterval(()=>{if(!el.isConnected||el.src!==local){clearInterval(release);URL.revokeObjectURL(local)}},5000)
+ return
+ }
+ }catch{}
+ otherwise()
+}
+function retryPlayer138(el,url,onfail){
+ const backup=relay138(url)
+ let stage=0,timer
+ const arm=()=>{clearTimeout(timer);timer=setTimeout(()=>{if(el.isConnected&&!el.readyState)next()},8500)}
+ const next=()=>{
+ clearTimeout(timer)
+ if(!backup||stage>=2)return onfail()
+ const play=!el.paused
+ if(stage++===0&&el.tagName==='AUDIO'){
+ cached138(el,url,next);return
+ }
+ stage=2;el.src=backup;arm()
+ if(play)el.play().catch(()=>{})
+ }
+ el.onerror=next
+ el.addEventListener('loadstart',arm)
+ el.addEventListener('loadedmetadata',()=>clearTimeout(timer))
+ el.addEventListener('emptied',()=>clearTimeout(timer))
+}
+
+async function savePreview138(img,url){
+ if(!relay138(url)||!img.src.startsWith('https://')||img.src===url||!img.src.startsWith(url+'?'))return
+ try{
+ const cache=await caches.open('squad138-media-v1')
+ if(await cache.match(url))return
+ const res=await fetch(img.src,{cache:'force-cache',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(5000)})
+ if(res.ok)await rememberMedia138(url,await res.blob())
+ }catch{}
 }

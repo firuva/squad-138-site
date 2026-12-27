@@ -697,12 +697,11 @@ function sound138(box,kind,url){
  a.muted=!a.muted;mute.setAttribute('aria-label',a.muted?'Включить звук':'Выключить звук')
  mute.querySelector('path:last-child').setAttribute('d',a.muted?'M16 9L22 15M22 9L16 15':'M15 8Q19 12 15 16M18 4Q26 12 18 20')
  }
- a.onerror=()=>{
- const backup=relay138(url);if(backup&&a.src!==backup){a.src=backup;return}
+ retryPlayer138(a,url,()=>{
  if(url.startsWith('https://')){
  const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Открыть аудио ↗';card.replaceWith(link)
  }else card.replaceWith('Не удалось открыть аудио. Проверь формат.')
- }
+ })
  box.append(card);a.src=url
 }
 function attachView(box,kind,url){
@@ -710,11 +709,10 @@ function attachView(box,kind,url){
  const el=document.createElement(kind==='image'?'img':kind==='video'?'video':'audio')
  el.className='attachment';el.controls=true;el.preload='none';el.referrerPolicy='no-referrer';el.alt=mediaTypes[kind]
  if(kind==='video'){el.playsInline=true;el.preload='metadata';el.style.aspectRatio='16/9'}
- el.onerror=()=>{
- const backup=relay138(url);if(backup&&el.src!==backup){el.src=backup;return}
+ retryPlayer138(el,url,()=>{
  if(url.startsWith('https://')){const a=document.createElement('a');a.href=url;a.rel='noopener noreferrer';a.target='_blank';a.textContent='Открыть файл в новой вкладке ↗';el.replaceWith(a)}
  else el.replaceWith('Не удалось открыть вложение. Проверь формат.')
- }
+ })
  el.src=url;box.append(el)
 }
 function readAttachment(body){
@@ -762,17 +760,21 @@ function attachments(form,msg,voiceOnly=false,edit=null){
  else node.textContent='Ссылка: '+new URL(link).hostname
  const remove=btn('Убрать вложение',()=>drop(x));remove.type='button';remove.classList.add('removeMedia138');node.append(remove)
  }
- if(!voiceOnly)for(const [k,accept,icon] of [['image','image/jpeg,image/png,image/webp,image/gif','image'],['video','video/mp4,video/webm','video'],['audio','audio/*','headphones']]){
- tool(mediaTypes[k],icon,()=>{file.accept=accept;file.multiple=k==='image';file.onchange=()=>{
+ if(!voiceOnly){
+ preview.className='pending138'
+ tool('Фото','image',()=>{file.accept='image/jpeg,image/png,image/webp,image/gif';file.multiple=true;file.click()})
+ file.onchange=()=>{
  msg.textContent=''
  for(const f of Array.from(file.files)){
- if(!f.type.startsWith(k+'/')||!f.size||f.size>25000000){msg.textContent='Проверь формат. Максимум 25 МБ на файл.';continue}
- show(k,f)
+ if(f.type.startsWith('video/')){msg.textContent=pausedVideo138;continue}
+ if(!/^image\/(jpeg|png|webp|gif)$/.test(f.type)||!f.size||f.size>25000000){msg.textContent='Выбери JPEG, PNG, GIF или WebP до 25 МБ.';continue}
+ show('image',f)
  }
  file.value=''
- };file.click()})
  }
- if(!voiceOnly)preview.className='pending138'
+ const video=tool('Видео · пауза','video',()=>{msg.textContent=pausedVideo138;msg.scrollIntoView({block:'nearest'})})
+ video.title=pausedVideo138
+ }
  function stop(){clearTimeout(timer);if(rec?.state==='recording')rec.stop();stream?.getTracks().forEach(t=>t.stop())}
  const mic=tool('Голосовое','mic',async()=>{
  if(rec?.state==='recording'){stop();return}
@@ -790,17 +792,13 @@ function attachments(form,msg,voiceOnly=false,edit=null){
  })
  const dispose=()=>{dead=true;stop();clear()}
  if(voiceOnly)window.guardVoice138(form,stop,dispose);else if(!edit)cancelMedia=dispose
- if(!voiceOnly)tool('Ссылка','link',()=>{
- const url=safeLink(prompt('Прямая HTTPS-ссылка на фото, видео или аудио'))
- if(!url){msg.textContent='Нужна прямая ссылка HTTPS.';return}
- const type=/\.(mp4|webm|mov)$/i.test(new URL(url).pathname)?'video':/\.(mp3|m4a|wav|ogg|opus|aac)$/i.test(new URL(url).pathname)?'audio':'image'
- show(type,null,url)
- })
  form.append(bar,file,preview)
  if(edit?.tail)for(const x of album138(edit.tail).items)show(x.kind,null,x.url,true)
  const prepare=async text=>{
  if(dead)throw Error('Редактор закрыт.')
  if(busy)throw Error('Сначала останови запись.')
+ if(/(?:^|\n)\[138:(?:image|video|audio|voice)\]\s/i.test(text))throw Error('Для вложений используй кнопки редактора. '+pausedVideo138)
+ if(queue.some(x=>!x.unchanged&&x.kind!=='image'&&x.kind!=='voice'))throw Error(pausedVideo138)
  if(queue.some(x=>x.link&&!x.blob&&!x.unchanged)&&!confirm('Ссылки станут публичными. Продолжить?'))throw Error('Публикация отменена.')
  for(const x of queue){
  const {blob,kind}=x
@@ -809,7 +807,7 @@ function attachments(form,msg,voiceOnly=false,edit=null){
  const current=blob
  const mime=blob.type.split(';')[0].trim().toLowerCase()
  msg.textContent='Проверяю доступ…'
- const grant=await fetch(worker+'/media-grant?type='+encodeURIComponent(mime),{method:'POST',headers:{Authorization:'Bearer '+user.idToken},redirect:'error'})
+ const grant=await fetch(worker+'/media-grant?type='+encodeURIComponent(mime),{method:'POST',headers:{Authorization:'Bearer '+user.idToken},redirect:'error',signal:AbortSignal.timeout(15000)}).catch(()=>{throw Error('Нет связи с сервером загрузки 138. Выбранные файлы остались в форме.')})
  if([404,405,503].includes(grant.status))throw Error('Хранилище ещё не подключено. Файл не отправлен.')
  if(grant.status===415)throw Error('Формат не поддерживается. Попробуй MP4, WebM, MP3, JPEG или PNG.')
  if(grant.status===401||grant.status===403)throw Error('Загрузка недоступна. Проверь вход и разрешение на публикацию.')
@@ -825,11 +823,11 @@ function attachments(form,msg,voiceOnly=false,edit=null){
  data.append('token',token)
  data.append('file',blob,params.fileName)
  msg.textContent='Загружаю '+(queue.indexOf(x)+1)+' из '+queue.length+'…'
- const res=await fetch('https://upload.imagekit.io/api/v2/files/upload',{method:'POST',body:data,redirect:'error',credentials:'omit'})
+ const res=await fetch('https://upload.imagekit.io/api/v2/files/upload',{method:'POST',body:data,redirect:'error',credentials:'omit',signal:AbortSignal.timeout(90000)}).catch(()=>{throw Error('Хранилище не отвечает. Повтори отправку.')})
  if(!res.ok)throw Error('ImageKit отклонил файл ('+res.status+'). Проверь настройки и формат.')
  const url=safeLink((await res.json()).url)
  if(!url||!queue.includes(x)||dead)throw Error('Не удалось прикрепить ссылку. Проверь медиатеку.')
- x.link=url
+ x.link=url;rememberMedia138(url,blob)
  }
  text=(text+'\n[138:'+kind+'] '+x.link).trim()
  }
@@ -994,7 +992,7 @@ by('videos').onclick=async()=>{
  const w=v.videoWidth,h=v.videoHeight,k=Math.max(90/w,160/h)
  canvas.getContext('2d').drawImage(v,(90-w*k)/2,(160-h*k)/2,w*k,h*k)
  }
- v.onerror=()=>{if(v.isConnected)stage.textContent='Видео недоступно'}
+ retryPlayer138(v,url,()=>{if(v.isConnected)stage.textContent='Видео недоступно. Попробуй позже.'})
  stage.replaceChildren(canvas,v);v.src=url
  if(!document.hidden)v.play().catch(()=>{})
  }
