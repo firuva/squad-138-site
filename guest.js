@@ -778,6 +778,7 @@ function readAttachment(body){
  body.parentElement.dataset.media=mediaTypes[m[1]];body.textContent=body.textContent.slice(0,m.index)
  const src=new URL(m[2])
  if(src.origin==='https://ik.imagekit.io'&&src.pathname.startsWith('/ou4xdmnua/squad138/')){
+ if(m[1]==='image')return photo138(body,src.href)
  attachView(body,m[1],src.href);return
  }
  const play=btn(mediaTypes[m[1]]+' · '+new URL(m[2]).hostname+' ↗',()=>{play.remove();attachView(body,m[1],m[2])})

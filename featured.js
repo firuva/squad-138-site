@@ -113,3 +113,51 @@ async function watchPin138(id){
  },()=>{if(id===pin138){featured138=null;paintPin138()}})
  }catch{}
 }
+
+function photo138(box,url){
+ const source=new URL(url)
+ const img=new Image()
+ img.className='attachment'
+ img.alt='Фото из публикации'
+ img.referrerPolicy='no-referrer'
+ const tools=document.createElement('span')
+ tools.className='photoTools138'
+ const original=document.createElement('a')
+ original.href=url;original.target='_blank';original.rel='noopener noreferrer';original.textContent='Оригинал ↗'
+ const retry=btn('Повторить',()=>load(0,true))
+ retry.type='button'
+ const status=document.createElement('span')
+ status.role='status'
+ tools.onclick=e=>e.stopPropagation()
+ tools.append(status,retry,original)
+ box.append(img,tools)
+ let timer,seq=0
+ const isGif=/\.gif$/i.test(source.pathname)
+ const variants=isGif?['','orig-true']:['w-1080,c-at_max,f-webp,q-85','','w-900,c-at_max,f-jpg,q-85']
+ function load(index,manual=false){
+ const ticket=++seq
+ clearTimeout(timer)
+ const variant=variants[index]
+ const target=new URL(source)
+ if(variant)target.searchParams.set('tr',variant)
+ if(manual)target.searchParams.set('retry',String(Date.now()))
+ retry.hidden=true
+ status.textContent='Загрузка…'
+ img.hidden=true
+ const fail=()=>{
+ if(ticket!==seq)return
+ clearTimeout(timer)
+ if(index+1<variants.length)return load(index+1,manual)
+ seq++;img.hidden=true;status.textContent='Фото не загрузилось';retry.hidden=false
+ }
+ img.onload=()=>{
+ if(ticket!==seq)return
+ if(!img.naturalWidth)return fail()
+ clearTimeout(timer);img.hidden=false;status.textContent=''
+ }
+ img.onerror=fail
+ timer=setTimeout(fail,12000)
+ img.src=target.href
+ }
+ load(0)
+}
