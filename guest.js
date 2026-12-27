@@ -718,6 +718,10 @@ function attachView(box,kind,url){
  el.src=url;box.append(el)
 }
 function readAttachment(body){
+ const {items,rest}=album138(body.textContent)
+ if(items.length>1&&items.every(x=>['image','video'].includes(x.kind))){
+ body.textContent=rest;grid138(body,items);return
+ }
  const m=body.textContent.match(/(?:^|\n)\[138:(image|video|audio|voice)\] (https:\/\/\S+)$/)
  if(!m||!safeLink(m[2]))return
  body.parentElement.dataset.media=mediaTypes[m[1]];body.textContent=body.textContent.slice(0,m.index)
@@ -733,32 +737,42 @@ let cancelMedia=()=>{}
 function attachments(form,msg,voiceOnly=false,edit=null){
  const bar=document.createElement('div'),preview=document.createElement('div'),file=document.createElement('input')
  bar.className='tools138';file.type='file';file.hidden=true
- let unchanged=false
- let kind='',blob=null,link='',local='',rec=null,stream=null,timer,busy=false,dead=false
+ const queue=[]
+ let rec=null,stream=null,timer,busy=false,dead=false
  function tool(label,icon,fn){
  const b=btn(label,fn);b.type='button';b.prepend(Object.assign(document.createElement('i'),{className:'icon-'+icon}));bar.append(b);return b
  }
- function clear(){
- preview.querySelector('audio,video')?.pause()
- if(local)URL.revokeObjectURL(local)
- unchanged=false;local='';blob=null;link='';file.value='';preview.replaceChildren();msg.textContent=''
+ function drop(x){
+ x.node.querySelectorAll('video,audio').forEach(el=>el.pause())
+ if(x.local)URL.revokeObjectURL(x.local)
+ x.node.remove();queue.splice(queue.indexOf(x),1);msg.textContent=''
  }
- function show(type,data,url=''){
- clear();kind=type;blob=data;link=url
- if(data)local=URL.createObjectURL(data)
- if(local)attachView(preview,type,local)
- else if(edit&&url.startsWith('https://ik.imagekit.io/ou4xdmnua/squad138/')){
- if(type==='image')photo138(preview,url);else attachView(preview,type,url)
- }else preview.textContent='Ссылка: '+new URL(url).hostname
- const remove=btn('Убрать вложение',clear);remove.type='button';remove.classList.add('removeMedia138');preview.append(remove)
+ function clear(){queue.slice().forEach(drop);file.value='';msg.textContent=''}
+ function show(kind,blob,link='',unchanged=false){
+ if(dead)return
+ if(voiceOnly)clear()
+ const solo=k=>k==='voice'||k==='audio'
+ if(queue.length&&(solo(kind)||solo(queue[0].kind))){msg.textContent='Для аудио или голосового сначала убери другое вложение.';return}
+ if(queue.filter(x=>x.kind===kind).length>=(kind==='image'?5:1)){msg.textContent='На один пост можно добавить 5 фото и 1 видео.';return}
+ const node=document.createElement('div'),local=blob?URL.createObjectURL(blob):''
+ const x={kind,blob,link,local,node,unchanged}
+ queue.push(x);preview.append(node)
+ if(local)attachView(node,kind,local)
+ else if(relay138(link)){if(kind==='image')photo138(node,link);else attachView(node,kind,link)}
+ else node.textContent='Ссылка: '+new URL(link).hostname
+ const remove=btn('Убрать вложение',()=>drop(x));remove.type='button';remove.classList.add('removeMedia138');node.append(remove)
  }
  if(!voiceOnly)for(const [k,accept,icon] of [['image','image/jpeg,image/png,image/webp,image/gif','image'],['video','video/mp4,video/webm','video'],['audio','audio/*','headphones']]){
- tool(mediaTypes[k],icon,()=>{file.accept=accept;file.onchange=()=>{
- const f=file.files[0];if(!f)return
- if(!f.type.startsWith(k+'/')||f.size>25000000){msg.textContent='Проверь формат. Максимум 25 МБ.';return}
+ tool(mediaTypes[k],icon,()=>{file.accept=accept;file.multiple=k==='image';file.onchange=()=>{
+ msg.textContent=''
+ for(const f of Array.from(file.files)){
+ if(!f.type.startsWith(k+'/')||!f.size||f.size>25000000){msg.textContent='Проверь формат. Максимум 25 МБ на файл.';continue}
  show(k,f)
+ }
+ file.value=''
  };file.click()})
  }
+ if(!voiceOnly)preview.className='pending138'
  function stop(){clearTimeout(timer);if(rec?.state==='recording')rec.stop();stream?.getTracks().forEach(t=>t.stop())}
  const mic=tool('Голосовое','mic',async()=>{
  if(rec?.state==='recording'){stop();return}
@@ -783,14 +797,14 @@ function attachments(form,msg,voiceOnly=false,edit=null){
  show(type,null,url)
  })
  form.append(bar,file,preview)
- if(edit?.tail){
- const match=edit.tail.trim().match(/^\[138:(image|video|audio|voice)\] (https:\/\/\S+)$/)
- if(match&&safeLink(match[2])){show(match[1],null,match[2]);unchanged=true}
- }
+ if(edit?.tail)for(const x of album138(edit.tail).items)show(x.kind,null,x.url,true)
  const prepare=async text=>{
  if(dead)throw Error('Редактор закрыт.')
  if(busy)throw Error('Сначала останови запись.')
- if(blob&&!link){
+ if(queue.some(x=>x.link&&!x.blob&&!x.unchanged)&&!confirm('Ссылки станут публичными. Продолжить?'))throw Error('Публикация отменена.')
+ for(const x of queue){
+ const {blob,kind}=x
+ if(blob&&!x.link){
  if(!blob.size||blob.size>25000000)throw Error('Выбери непустой файл до 25 МБ.')
  const current=blob
  const mime=blob.type.split(';')[0].trim().toLowerCase()
@@ -805,20 +819,21 @@ function attachments(form,msg,voiceOnly=false,edit=null){
  throw Error('Не удалось подтвердить загрузку ('+grant.status+reason+'). Файл не отправлен.')
  }
  const {params,token}=await grant.json()
- if(!token||!params?.fileName||dead||current!==blob)throw Error('Вложение изменилось. Повтори публикацию.')
+ if(!token||!params?.fileName||dead||!queue.includes(x))throw Error('Вложение изменилось. Повтори публикацию.')
  const data=new FormData()
  for(const [key,value] of Object.entries(params))data.append(key,value)
  data.append('token',token)
  data.append('file',blob,params.fileName)
- msg.textContent='Загружаю вложение…'
+ msg.textContent='Загружаю '+(queue.indexOf(x)+1)+' из '+queue.length+'…'
  const res=await fetch('https://upload.imagekit.io/api/v2/files/upload',{method:'POST',body:data,redirect:'error',credentials:'omit'})
  if(!res.ok)throw Error('ImageKit отклонил файл ('+res.status+'). Проверь настройки и формат.')
  const url=safeLink((await res.json()).url)
- if(!url||current!==blob||dead)throw Error('Не удалось прикрепить ссылку. Проверь медиатеку.')
- link=url
+ if(!url||!queue.includes(x)||dead)throw Error('Не удалось прикрепить ссылку. Проверь медиатеку.')
+ x.link=url
  }
- if(link&&!blob&&!unchanged&&!confirm('Ссылка станет публичной. Не публикуй ссылки с личным доступом. Продолжить?'))throw Error('Публикация отменена.')
- const result=link?(text+'\n[138:'+kind+'] '+link).trim():text
+ text=(text+'\n[138:'+kind+'] '+x.link).trim()
+ }
+ const result=text
  if(voiceOnly&&result.length>500)throw Error('Сократи подпись: вместе со ссылкой максимум 500 символов.')
  if(result.length>2000)throw Error('Сократи текст: вместе со ссылкой максимум 2000 символов.')
  return {text:result,clear}
@@ -841,7 +856,7 @@ function composer(box,path){
  ev.preventDefault()
  if(submit.disabled)return
  if(!user||Date.now()>=user.memberUntil){msg.replaceChildren(btn('Подтвердить участие в Discord',login138));msg.firstChild.type='button';return}
- submit.disabled=true
+ submit.disabled=true;form.inert=true
  try{
  const payload=await prepare(area.value.trim())
  if(!payload.text){msg.textContent='Добавь текст или вложение.';return}
@@ -864,7 +879,7 @@ function composer(box,path){
  delete form.replyData;form.querySelector('.replyChip')?.remove();area.placeholder='Твой комментарий'}
  else{box.replaceChildren();composer(box,path);load(box,path)}
  }catch(e){msg.textContent=e.message==='429'?'Достигнут лимит запросов. Повтори позже.':e.message==='403'?'Firestore отклонил запись (403). Текст сохранён в форме. Проверь правила и ограничения публикации.':/^[А-Я]|^ImageKit/.test(e.message)?e.message:'Не удалось опубликовать. Проверь соединение.'}
- finally{submit.disabled=false}
+ finally{submit.disabled=false;form.inert=false}
  }
 }
 const pages=new Map(), counts=new Map()
@@ -948,9 +963,9 @@ by('videos').onclick=async()=>{
  page=await r.json();pages.set(token,page)
  }
  for(const post of page.documents||[]){
- const t=post.fields.text.stringValue,m=t.match(/(?:^|\n)\[138:video\] (https:\/\/\S+)$/)
- if(m&&safeLink(m[1])&&!seen.has(post.name)){
- seen.add(post.name);list.push({post,url:safeLink(m[1]),caption:t.slice(0,m.index)})
+ const {items,rest}=album138(post.fields.text.stringValue),video=items.find(x=>x.kind==='video')
+ if(video&&!seen.has(post.name)){
+ seen.add(post.name);list.push({post,url:safeLink(video.url),caption:rest})
  }
  }
  token=page.nextPageToken

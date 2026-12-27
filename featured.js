@@ -205,7 +205,7 @@ function postMenu(post,item,info,body){
  menu.open=false
  const area=document.createElement('textarea'),error=document.createElement('small')
  const original=post.fields.text.stringValue
- const tail=original.match(/(?:^|\n)\[138:(?:video|image|voice|audio)\] https:\/\/\S+$/)?.[0]||''
+ const tail=album138(original).tail
  area.value=original.slice(0,original.length-tail.length)
  area.maxLength=2000
  const media=document.createElement('div')
@@ -262,4 +262,56 @@ function postMenu(post,item,info,body){
  dialog.append(error,actions);dialog.showModal()
  if(!remove)area.focus()
  }
+}
+function album138(text){
+ const items=[]
+ let rest=text
+ while(items.length<6){
+ const m=rest.match(/(?:^|\n)\[138:(video|image|audio|voice)\] (https:\/\/\S+)$/)
+ if(!m||!safeLink(m[2]))break
+ items.unshift({kind:m[1],url:m[2]});rest=rest.slice(0,m.index)
+ }
+ return {items,rest,tail:text.slice(rest.length)}
+}
+function grid138(body,items){
+ const grid=document.createElement('span')
+ grid.className='album138 n'+items.length
+ const list=items.slice().sort((a,b)=>a.kind==='video'?1:b.kind==='video'?-1:0)
+ const v=list.findIndex(x=>x.kind==='video')
+ if(v>1)list.splice(1,0,...list.splice(v,1))
+ function open(i){
+ const d=document.createElement('dialog'),stage=document.createElement('div')
+ d.className='viewer138'
+ function control(label,fn){const b=btn(label,fn);b.type='button';return b}
+ const count=document.createElement('b')
+ function step(delta){
+ i=(i+delta+list.length)%list.length
+ stage.querySelector('video')?.pause();stage.replaceChildren()
+ const {kind,url}=list[i]
+ count.textContent=(i+1)+' / '+list.length
+ if(kind==='image'&&relay138(url))photo138(stage,url);else attachView(stage,kind,url)
+ }
+ d.append(stage,control('←',()=>step(-1)),count,control('→',()=>step(1)),control('Закрыть',()=>d.close()))
+ d.onkeydown=e=>{if(e.target.tagName!=='VIDEO'&&['ArrowRight','ArrowLeft'].includes(e.key))step(e.key==='ArrowRight'?1:-1)}
+ d.onclose=()=>{stage.querySelector('video')?.pause();d.remove()}
+ document.body.append(d);step(0);d.showModal()
+ }
+ list.forEach(({kind,url},i)=>{
+ const tile=btn('',e=>{e.stopPropagation();open(i)})
+ tile.type='button';tile.setAttribute('aria-label',mediaTypes[kind]+' '+(i+1))
+ grid.append(tile)
+ if(!relay138(url)){tile.textContent=mediaTypes[kind]+' ↗';return}
+ const video=kind==='video',el=document.createElement(video?'video':'img')
+ tile.append(el)
+ if(video){
+ el.muted=true;el.playsInline=true;el.preload='metadata';el.poster=url+'/ik-thumbnail.jpg?tr=w-480'
+ const badge=document.createElement('small');badge.textContent='Видео';tile.append(badge)
+ el.onloadedmetadata=()=>{if(Number.isFinite(el.duration))badge.textContent=Math.floor(el.duration/60)+':'+String(Math.floor(el.duration%60)).padStart(2,'0')}
+ tile.className='movie138'
+ }else{el.loading='lazy';el.alt=''}
+ const sources=[video?url:url+'?tr=w-800,c-at_max,f-webp,q-82',relay138(url),...video?[]:[url]]
+ el.onerror=()=>{if(sources.length)el.src=sources.shift();else if(!video)el.replaceWith('Открыть')}
+ el.src=sources.shift()
+ })
+ body.append(grid);body.parentElement.dataset.media='Галерея'
 }
